@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TM-2x2 (TimeMachine-2x2)</title>
+    
+    <!-- Логотип во вкладке и на телефоне -->
+    <link rel="apple-touch-icon" href="assets/img/logo_2x2.png">
+    <link rel="icon" type="image/png" href="assets/img/logo_2x2.png">
+    
+    <!-- Telegram WebApp SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <!-- Подключаем цифровой шрифт для видика -->
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="tv-set">
+        
+        <!-- OSD Экранные надписи -->
+        <div class="fx-wrap fx-wrap-osd">
+            <div id="tv-osd" class="tv-osd"></div>
+        </div>
+
+        <!-- Кинескоп -->
+        <video id="tv-screen" class="tv-off" playsinline muted preload="metadata"> 
+            <source src="assets/video/ch01.mp4" type="video/mp4">
+        </video>
+
+        <!-- Белая точка для анимации гашения -->
+        <div id="crt-dot" class="crt-dot"></div>
+
+        <!-- Логотип канала (настраивается в дебаг-панели: Shift + D) -->
+        <div class="fx-wrap fx-wrap-logo">
+            <!-- Экранные часы (время берётся с компьютера) -->
+            <div id="tv-time" class="tv-time"></div>
+
+            <div id="logo-overlay" class="logo-overlay">
+                <div class="logo-mask"></div>
+                <img class="channel-logo" alt="2x2">
+            </div>
+        </div>
+
+        <!-- Корпус телевизора (ТЕПЕРЬ ОН НАД ВСЕМИ ЭФФЕКТАМИ) -->
+        <img src="assets/img/tv-frame.png" alt="TV Frame" class="tv-frame">
+
+        <!-- Дисплей на видике -->
+        <div class="vhs-display">
+            <span class="vhs-bg">88:88:88</span>
+            <span class="vhs-text" id="vhsClock">    00:00:00</span>
+        </div>
+
+        <!-- Кнопки -->
+        <div class="buttons-layer">
+            <button id="btn-power" class="tv-btn" title="POWER"></button>
+            <button id="btn-vol-down" class="tv-btn" title="VOL -"></button>
+            <button id="btn-vol-up" class="tv-btn" title="VOL +"></button>
+            <button id="btn-ch-prev" class="tv-btn" title="CH -"></button>
+            <button id="btn-ch-next" class="tv-btn" title="CH +"></button>
+            <button id="btn-act1" class="tv-btn" title="ACTION"></button>
+            <button id="btn-act2" class="tv-btn" title="TV/VIDEO"></button>
+        </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- ДЕБАГ ПАНЕЛЬ (Скрыта по умолчанию, открывается на Shift + D) -->
+    <!-- ========================================== -->
+    <div id="debug-panel" class="debug-panel">
+        <div class="debug-header">
+            <span>TM-2x2 :: DEBUG TERMINAL</span>
+            <button id="debug-close">X</button>
+        </div>
+        <div class="debug-content">
+            <div class="debug-group">
+                <label>Выбор дня недели:</label>
+                <div class="debug-buttons">
+                    <button onclick="setDebugDay(1)">ПН</button>
+                    <button onclick="setDebugDay(2)">ВТ</button>
+                    <button onclick="setDebugDay(3)">СР</button>
+                    <button onclick="setDebugDay(4)">ЧТ</button>
+                    <button onclick="setDebugDay(5)">ПТ</button>
+                    <button onclick="setDebugDay(6)">СБ</button>
+                    <button onclick="setDebugDay(0)">ВС</button>
+                    <button onclick="setDebugDay(null)" style="background:#555;">АВТО (РЕАЛ)</button>
+                </div>
+            </div>
+            <div class="debug-group">
+                <label>Действия:</label>
+                <button onclick="debugRebuild()" class="btn-danger">СБРОСИТЬ КЭШ И ПЕРЕСОБРАТЬ</button>
+            </div>
+            <div class="debug-group">
+                <label>Статус:</label>
+                <div id="debug-status">День: АВТО (Реальный)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Подключение скриптов (строго в таком порядке) -->
+    <script src="media.js"></script>
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+    <script src="logo.js"></script>
+</body>
+</html>

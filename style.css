@@ -1,0 +1,323 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    margin: 0; padding: 0; background-color: #000;
+    display: flex; justify-content: center; align-items: center;
+    min-height: 100dvh; overflow: hidden;
+    font-family: 'Share Tech Mono', 'Courier New', monospace;
+}
+
+/* Главный контейнер */
+.tv-set {
+    position: relative; width: 95vw; max-width: 1000px;
+    display: flex; justify-content: center; align-items: center;
+    isolation: isolate;
+}
+
+/* СЛОИ */
+#tv-screen {
+    position: absolute; top: 13.5%; left: 17%; width: 64%; height: 42.8%;
+    object-fit: cover; border-radius: 4% / 6%;
+    z-index: 1; background-color: #000;
+    transition: opacity 0.3s ease;
+}
+#tv-screen.tv-off { opacity: 0; }
+
+/* Видео-шум (Локальный) */
+.static-video {
+    position: absolute; top: 13.5%; left: 17%; width: 64%; height: 42.8%;
+    object-fit: cover; border-radius: 4% / 6%;
+    z-index: 2; opacity: 0; pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+.static-video.show { opacity: 1; }
+
+.crt-overlay {
+    position: absolute; top: 13.5%; left: 17%; width: 64%; height: 42.8%;
+    border-radius: 4% / 6%; z-index: 3; pointer-events: none;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+    background-size: 100% 4px; opacity: 0.8;
+}
+.crt-overlay::after {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,0.4) 100%);
+    border-radius: 4% / 6%;
+}
+
+/* --- СЛОЙ С ЛОГОТИПОМ --- */
+.logo-overlay {
+    position: absolute;
+    bottom: 14%; 
+    right: 17%;  
+    z-index: 4;  
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+}
+
+#tv-screen:not(.tv-off) ~ .logo-overlay {
+    opacity: 1;
+}
+
+/* Черная заплатка для маскировки старого лого */
+.logo-mask {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    filter: blur(1px);
+    z-index: -1;
+}
+
+/* Эффект "зашакаленного" VHS-логотипа */
+.channel-logo {
+    width: 45px; 
+    height: auto;
+    opacity: 1;
+    filter: drop-shadow(0 0 1px #000) blur(0.5px) contrast(1.2); 
+}
+
+/* --- ЭКРАННЫЕ ЧАСЫ --- */
+.tv-time {
+    position: absolute;
+    top: 15%; 
+    left: 50%; 
+    transform: translateX(-50%);
+    z-index: 4; 
+    
+    font-family: 'Courier New', monospace;
+    font-size: 1.2rem; 
+    font-weight: bold;
+    color: #ffffff; 
+    
+    opacity: 0; 
+    pointer-events: none; 
+    
+    text-shadow: 
+        -1px -1px 0 #000,  
+         1px -1px 0 #000,
+        -1px  1px 0 #000,
+         1px  1px 0 #000,
+         0 0 3px rgba(0, 0, 0, 0.8); 
+         
+    filter: blur(0.3px); 
+    transition: opacity 0.3s;
+}
+
+#tv-screen:not(.tv-off) ~ .tv-time {
+    opacity: 0.85;
+}
+
+.crt-dot {
+    position: absolute; top: 13.5%; left: 17%; width: 64%; height: 42.8%;
+    display: flex; justify-content: center; align-items: center;
+    z-index: 5; pointer-events: none;
+}
+.crt-dot::after {
+    content: ''; width: 0; height: 0; background: #fff; border-radius: 50%;
+    box-shadow: 0 0 20px 8px rgba(255, 255, 255, 0.9), 0 0 50px 20px rgba(100, 200, 255, 0.4);
+    opacity: 0;
+}
+
+.tv-frame {
+    width: 100%; height: auto; display: block; position: relative;
+    z-index: 6; pointer-events: none;
+}
+
+.vhs-display {
+    position: absolute; top: 85%; left: 43.5%; width: 25%;
+    font-size: clamp(12px, 2.5vw, 30px); font-weight: bold;
+    user-select: none; pointer-events: none; z-index: 7; white-space: nowrap;
+}
+.vhs-bg { position: absolute; top: 0; left: 0; color: rgba(0, 243, 255, 0.08); letter-spacing: 2px; }
+.vhs-text { position: relative; color: #00f3ff; letter-spacing: 2px; text-shadow: 0 0 2px #00f3ff, 0 0 6px rgba(0, 243, 255, 0.8); }
+
+.tv-osd {
+    position: absolute; top: 15%; left: 23%; z-index: 8;
+    color: #00ff00; font-size: clamp(1rem, 2.5vw, 1.5rem); font-weight: bold;
+    text-shadow: 0 0 5px #00ff00; opacity: 0;
+    transition: opacity 0.2s ease; pointer-events: none;
+}
+.tv-osd.show { opacity: 1; }
+
+.buttons-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; }
+.tv-btn { position: absolute; background: transparent; border: none; cursor: pointer; }
+
+#btn-power    { top: 65%;   left: 31.6%; width: 2%; height: 2.5%; }
+#btn-vol-down { top: 65.5%; left: 34.3%; width: 1.5%; height: 2%; }
+#btn-vol-up   { top: 65.5%; left: 36%;   width: 1.5%; height: 2%; }
+#btn-ch-prev  { top: 65.5%; left: 38%;   width: 1.5%; height: 2%; }
+#btn-ch-next  { top: 65.5%; left: 39.7%; width: 1.5%; height: 2%; }
+#btn-act1     { top: 65.5%; left: 43.3%; width: 1.5%; height: 2%; }
+#btn-act2     { top: 65.5%; left: 45%;   width: 1.5%; height: 2%; }
+
+/* --- АНИМАЦИИ КИНЕСКОПА --- */
+@keyframes crt-collapse {
+    0% { transform: scale(1, 1); filter: grayscale(1) brightness(1) contrast(1); opacity: 1; }
+    20% { transform: scale(1, 0.01); filter: grayscale(1) brightness(5) contrast(50); opacity: 1; }
+    45% { transform: scale(0.85, 0.005); filter: grayscale(1) brightness(10) contrast(100); opacity: 1; }
+    70% { transform: scale(0.15, 0.002); filter: grayscale(1) brightness(20) contrast(200); opacity: 1; }
+    100% { transform: scale(0, 0); filter: grayscale(1) brightness(50) contrast(300); opacity: 0; }
+}
+.tv-set.crt-off-anim #tv-screen, .tv-set.crt-off-anim #static-video, .tv-set.crt-off-anim .crt-overlay {
+    animation: crt-collapse 0.6s cubic-bezier(0.25, 0.8, 0.3, 1) forwards;
+    transform-origin: center center;
+}
+.tv-set.crt-off-anim .crt-dot::after { animation: crt-dot-flash 0.9s ease-out forwards; }
+@keyframes crt-dot-flash {
+    0%, 65% { opacity: 0; width: 0; height: 0; }
+    72% { opacity: 1; width: 12px; height: 12px; }
+    85% { opacity: 1; width: 6px; height: 6px; }
+    100% { opacity: 0; width: 2px; height: 2px; }
+}
+
+@keyframes crt-power-on {
+    0% { opacity: 0; transform: scale(0.98); filter: brightness(5); }
+    50% { opacity: 1; filter: brightness(2); }
+    100% { opacity: 1; transform: scale(1); filter: brightness(1); }
+}
+.tv-set.crt-on-anim #tv-screen, .tv-set.crt-on-anim #static-video {
+    animation: crt-power-on 0.4s ease-out forwards;
+}
+
+/* --- ДЕБАГ ПАНЕЛЬ --- */
+.debug-panel {
+    position: fixed; top: 20px; left: 20px; width: 300px;
+    background-color: rgba(10, 15, 30, 0.95); border: 1px solid #00f3ff;
+    box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
+    color: #00f3ff; z-index: 9999; display: none;
+    flex-direction: column; padding: 10px;
+}
+.debug-panel.active { display: flex; }
+.debug-header { display: flex; justify-content: space-between; border-bottom: 1px solid #00f3ff; padding-bottom: 5px; margin-bottom: 10px; font-weight: bold; }
+#debug-close { background: transparent; border: none; color: #ff0000; cursor: pointer; font-family: inherit; font-weight: bold; }
+.debug-group { margin-bottom: 15px; display: flex; flex-direction: column; gap: 5px; }
+.debug-buttons { display: flex; flex-wrap: wrap; gap: 5px; }
+.debug-panel button { background: #001a33; border: 1px solid #00f3ff; color: #00f3ff; padding: 5px; cursor: pointer; font-family: inherit; font-size: 14px; transition: 0.2s; }
+.debug-panel button:hover { background: #00f3ff; color: #000; }
+.debug-panel button.btn-danger { border-color: #ff3333; color: #ff3333; }
+.debug-panel button.btn-danger:hover { background: #ff3333; color: #000; }
+#debug-status { background: #001a33; padding: 5px; border: 1px dashed #00f3ff; }
+
+/* --- ЧАСЫ НА ЭКРАНЕ --- */
+.tv-time {
+    position: absolute;
+    top: 15%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    font-family: 'Courier New', monospace;
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #ffffff;
+    opacity: 0; /* Скрыто, пока телик выключен */
+    pointer-events: none;
+    /* Черная обводка */
+    text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+    filter: blur(0.3px);
+    transition: opacity 0.3s;
+    transition-delay: 0s; /* ДОБАВЛЕНО: при включении появляемся сразу */
+}
+
+/* Показываем часы, когда телик включен */
+.tv-set:has(#tv-screen:not(.tv-off)) .tv-time {
+    opacity: 0.80;
+}
+
+/* --- СЛОЙ С ЛОГОТИПОМ --- */
+.logo-overlay {
+    position: absolute;
+    bottom: 14%; /* Высота лого (крути в F12) */
+    right: 17%;  /* Ширина лого (крути в F12) */
+    z-index: 4;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    transition-delay: 0s; /* ДОБАВЛЕНО: при включении появляемся сразу */
+}
+
+/* Показываем лого, когда телик включен */
+.tv-set:has(#tv-screen:not(.tv-off)) .logo-overlay {
+    opacity: 1;
+}
+
+/* Черная заплатка (перекрывает старый лого) */
+.logo-mask {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    filter: blur(1px);
+    z-index: -1;
+}
+
+/* ========================================= */
+/* ДОБАВЛЕНО: ЗАДЕРЖКА ИСЧЕЗНОВЕНИЯ ПРИ ВЫКЛЮЧЕНИИ */
+/* ========================================= */
+/* Когда телик выключен (класс tv-off), часы и логотип ждут 0.4 секунды, 
+   пока схлопнется картинка, и только потом плавно растворяются */
+.tv-set:has(#tv-screen.tv-off) .tv-time,
+.tv-set:has(#tv-screen.tv-off) .logo-overlay {
+    transition-delay: 0s; 
+}
+
+/* ========================================================= */
+/* ЛОГО И OSD СХЛОПЫВАЮТСЯ ВМЕСТЕ С КИНЕСКОПОМ               */
+/* ========================================================= */
+/* Прозрачный слой размером с весь телевизор. Он схлопывается
+   к центру ЭКРАНА (49% / 34.9%), а лого и OSD лежат внутри него. */
+.fx-wrap {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    transform-origin: 49% 34.9%;
+}
+.fx-wrap-logo { z-index: 4; }
+.fx-wrap-osd  { z-index: 8; }
+
+.tv-set.crt-off-anim .fx-wrap {
+    animation: crt-collapse 0.6s cubic-bezier(0.25, 0.8, 0.3, 1) forwards;
+}
+.tv-set.crt-on-anim .fx-wrap {
+    animation: crt-power-on 0.4s ease-out forwards;
+}
+
+/* Когда телик окончательно выключен - лого пропадает мгновенно (без вспышки) */
+.tv-set:has(#tv-screen.tv-off) .logo-overlay {
+    transition: none;
+}
+
+/* ========================================================= */
+/* ЭКРАННЫЕ ЧАСЫ: прозрачность задаётся из панели (Shift + D) */
+/* ========================================================= */
+.tv-set:has(#tv-screen:not(.tv-off)) .tv-time {
+    opacity: var(--clock-opacity, 0.8);
+}
+/* Когда телик выключен - часы пропадают мгновенно (без вспышки после схлопывания) */
+.tv-set:has(#tv-screen.tv-off) .tv-time {
+    transition: none;
+}
+
+/* ========================================================= */
+/* БЕЛАЯ ПОЛОСКА НАД ЧАСАМИ (как на оригинальном 2x2)         */
+/* Включена ПО УМОЛЧАНИЮ. Толщина, отступ и длина - в панели   */
+/* Shift + D. Выключить можно галочкой в разделе "ЧАСЫ".      */
+/* ========================================================= */
+.tv-time::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);          /* строго по центру цифр */
+    bottom: 100%;                         /* прямо над часами */
+    margin-bottom: var(--clock-line-gap, 0.15em);
+    width: calc(5ch * var(--clock-line-ratio, 1));  /* 5 символов "ЧЧ:ММ" = ширина цифр */
+    height: var(--clock-line-h, 0.12em);
+    background: #ffffff;
+    box-shadow: none;                     /* без обводки */
+}
+.tv-time.no-line::before {
+    display: none;
+}
