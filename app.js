@@ -436,10 +436,11 @@ if (btnChPrev) { btnChPrev.addEventListener('pointerdown', (e) => { e.preventDef
 // --- POWER ---
 if (btnPower && video) {
     const tvSet = document.querySelector('.tv-set');
-    const POWER_LOCK_MS = 3000;   // после выключения кнопка питания не реагирует 3 секунды
+    const POWER_LOCK_MS = 1000;   // после того как экран погас, кнопка питания не реагирует ещё 1 секунду (в мс)
     let powerLockedUntil = 0;
     btnPower.addEventListener('click', () => {
-        if (Date.now() < powerLockedUntil) return;   // телек молчит, пока не прошло 3 секунды
+        if (isPoweringOff || isPoweringOn) return;   // идёт анимация включения/выключения - кнопка молчит
+        if (Date.now() < powerLockedUntil) return;   // экран погас недавно - телек молчит, пока не пройдёт таймер
         if (!audioCtx) initAudioContext(); playSynthClick();
         if (video.paused || video.classList.contains('tv-off')) {
             isPoweringOn = true; playCRTPowerOnSound();
@@ -453,13 +454,12 @@ if (btnPower && video) {
         } else {
             isPoweringOff = true;
             if (bufferingTimeout) { clearTimeout(bufferingTimeout); bufferingTimeout = null; }   // отложенный шум после выключения не нужен
-            powerLockedUntil = Date.now() + POWER_LOCK_MS;
             savedPause = { channelId: channels[currentChannel].id, fileIndex: currentFileIndex, videoTime: video.currentTime, time: Date.now() };
             localStorage.setItem('tv_saved_pause', JSON.stringify(savedPause));
             if (vhsDisplay) vhsDisplay.textContent = '';
             playCRTPowerOffSound(); fadeOutVideoVolume(800);
             if (tvSet) tvSet.classList.add('crt-off-anim');
-            setTimeout(() => { if (osd) { osd.style.transition = 'none'; osd.classList.remove('show'); clearTimeout(osdTimer); void osd.offsetWidth; osd.style.transition = ''; } if (staticVideo) staticVideo.classList.remove('show'); video.pause(); video.style.opacity = ''; video.classList.add('tv-off'); if (tvSet) tvSet.classList.remove('crt-off-anim'); isPoweringOff = false; video.volume = parseFloat(localStorage.getItem('tv_volume')) || 0.5; }, 950);
+            setTimeout(() => { powerLockedUntil = Date.now() + POWER_LOCK_MS; if (osd) { osd.style.transition = 'none'; osd.classList.remove('show'); clearTimeout(osdTimer); void osd.offsetWidth; osd.style.transition = ''; } if (staticVideo) staticVideo.classList.remove('show'); video.pause(); video.style.opacity = ''; video.classList.add('tv-off'); if (tvSet) tvSet.classList.remove('crt-off-anim'); isPoweringOff = false; video.volume = parseFloat(localStorage.getItem('tv_volume')) || 0.5; }, 950);
         }
     });
 }
