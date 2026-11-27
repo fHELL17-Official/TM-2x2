@@ -436,11 +436,15 @@ if (btnChPrev) { btnChPrev.addEventListener('pointerdown', (e) => { e.preventDef
 // --- POWER ---
 if (btnPower && video) {
     const tvSet = document.querySelector('.tv-set');
+    const POWER_LOCK_MS = 3000;   // после выключения кнопка питания не реагирует 3 секунды
+    let powerLockedUntil = 0;
     btnPower.addEventListener('click', () => {
+        if (Date.now() < powerLockedUntil) return;   // телек молчит, пока не прошло 3 секунды
         if (!audioCtx) initAudioContext(); playSynthClick();
         if (video.paused || video.classList.contains('tv-off')) {
             isPoweringOn = true; playCRTPowerOnSound();
             video.classList.remove('tv-off'); video.style.opacity = '1'; video.muted = false;
+            if (staticVideo) staticVideo.classList.add('show');   // пока видео грузится - белый шум, а не чёрный экран
             video.volume = parseFloat(localStorage.getItem('tv_volume')) || 0.5;
             syncChannelBroadcast();
             if (crtOverlay) crtOverlay.style.opacity = '1';
@@ -448,6 +452,7 @@ if (btnPower && video) {
             setTimeout(() => { if (tvSet) tvSet.classList.remove('crt-on-anim'); isPoweringOn = false; showOSD(`CH ${formatChannelNumber(channels[currentChannel].id)}`); updateVhsDisplay(); }, 600);
         } else {
             isPoweringOff = true;
+            powerLockedUntil = Date.now() + POWER_LOCK_MS;
             savedPause = { channelId: channels[currentChannel].id, fileIndex: currentFileIndex, videoTime: video.currentTime, time: Date.now() };
             localStorage.setItem('tv_saved_pause', JSON.stringify(savedPause));
             if (vhsDisplay) vhsDisplay.textContent = '';
