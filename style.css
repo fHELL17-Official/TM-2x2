@@ -336,3 +336,46 @@ html, body {
     -webkit-tap-highlight-color: transparent;
 }
 .debug-panel { touch-action: pan-y; }
+
+
+/* ========================================================= */
+/* БЕЛЫЙ ШУМ (холст из static.js) И БЕЛАЯ ЛИНИЯ СХЛОПЫВАНИЯ   */
+/* ========================================================= */
+.static-video {
+    image-rendering: pixelated;
+    background: #000;
+}
+/* Шум не должен вылезать при включении/выключении, если он не включён */
+.tv-set.crt-off-anim #static-video:not(.show),
+.tv-set.crt-on-anim  #static-video:not(.show) {
+    animation: none;
+    opacity: 0;
+}
+
+/* Белая линия: схлопывание не зависит от цвета картинки (на чёрном экране она тоже видна) */
+.crt-line {
+    position: absolute; top: 13.5%; left: 17%; width: 64%; height: 42.8%;
+    z-index: 3; pointer-events: none;
+    background: #ffffff;
+    opacity: 0;
+    transform-origin: center center;
+}
+@keyframes crt-line-collapse {
+    0%   { opacity: 0; transform: scale(1, 0.012); }
+    12%  { opacity: 0; transform: scale(1, 0.012); }
+    20%  { opacity: 1; transform: scale(1, 0.012); }
+    45%  { opacity: 1; transform: scale(0.85, 0.008); }
+    70%  { opacity: 1; transform: scale(0.15, 0.006); }
+    100% { opacity: 0; transform: scale(0, 0.004); }
+}
+@keyframes crt-line-expand {
+    0%   { opacity: 1; transform: scale(0, 0.012); }
+    40%  { opacity: 1; transform: scale(1, 0.012); }
+    100% { opacity: 0; transform: scale(1, 1); }
+}
+.tv-set.crt-off-anim .crt-line {
+    animation: crt-line-collapse 0.6s cubic-bezier(0.25, 0.8, 0.3, 1) forwards;
+}
+.tv-set.crt-on-anim .crt-line {
+    animation: crt-line-expand 0.4s ease-out forwards;
+}
