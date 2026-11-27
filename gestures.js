@@ -1,14 +1,15 @@
 // ==========================================================
-// TM-2x2 :: ДВОЙНОЙ ТАП = ПОЛНЫЙ ЭКРАН (+ зум мышью на компьютере)
+// TM-2x2 :: ЖЕСТЫ ТОЛЬКО ДЛЯ ТЕЛЕФОНА / ПЛАНШЕТА (касания)
+// Мышь и компьютер этот файл не трогает.
 //
-//   Телефон / планшет:
-//     щипок двумя пальцами и перетаскивание - родные, делает сам браузер
-//     ДВОЙНОЙ ТАП - полный экран (ещё раз - выйти)
-//     КНОПКА в правом нижнем углу (появляется при касании) - тоже полный экран
+//   ДВОЙНОЙ ТАП            - полный экран (ещё раз - выйти)
+//   Кнопка в углу экрана   - тоже полный экран (появляется при касании)
 //
-//   Компьютер:
-//     колёсико мыши - зум, перетаскивание мышью - двигать,
-//     двойной клик - полный экран, средняя кнопка мыши - сброс.
+//   В ПОЛНОМ ЭКРАНЕ браузер сам не умеет приближать, поэтому тут свои жесты:
+//     2 пальца (щипок)     - приблизить / отдалить телевизор
+//     2 пальца вместе      - двигать телевизор (можно одновременно с зумом)
+//     тап 2 пальцами сразу - вернуть телевизор на место
+//   Вне полного экрана работают обычные щипки браузера.
 //
 // Двойной тап не срабатывает на кнопках самого телевизора
 // (громкость, каналы и т.д.), чтобы не мешать ими пользоваться.
@@ -18,30 +19,34 @@
     const tvSet = document.querySelector('.tv-set');
     if (!tvSet) return;
 
-    const MIN_SCALE = 0.3;
+    const MIN_SCALE = 0.5;
     const MAX_SCALE = 8;
     const MOVE_THRESHOLD = 8;     // px: меньше - это тап, больше - перетаскивание
     const DOUBLE_TAP_MS = 350;    // максимальная пауза между двумя тапами
     const DOUBLE_TAP_DIST = 40;   // px: насколько близко должны быть два тапа
 
-    // ---------- Положение и масштаб телевизора ----------
+    // ---------- Положение и масштаб телевизора (свои жесты) ----------
     let scale = 1, tx = 0, ty = 0;
 
     function applyView() {
-        tvSet.style.transform = 'translate(' + tx + 'px, ' + ty + 'px) scale(' + scale + ')';
+        if (scale === 1 && tx === 0 && ty === 0) {
+            tvSet.style.transform = '';
+        } else {
+            tvSet.style.transform = 'translate(' + tx + 'px, ' + ty + 'px) scale(' + scale + ')';
+        }
     }
     function resetView() {
         scale = 1; tx = 0; ty = 0;
         applyView();
     }
 
-    // Центр телевизора без учёта нашего сдвига (масштаб идёт от центра, поэтому центр не уезжает)
+    // Центр телевизора без учёта нашего сдвига (масштаб идёт от центра)
     function baseCenter() {
         const r = tvSet.getBoundingClientRect();
         return { x: r.left + r.width / 2 - tx, y: r.top + r.height / 2 - ty };
     }
 
-    // Приблизить на коэффициент k вокруг точки (fx, fy) и сдвинуть на (panX, panY)
+    // Приблизить в k раз вокруг точки (fx, fy) и сдвинуть на (panX, panY)
     function zoomAt(fx, fy, k, panX, panY) {
         const newScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale * k));
         k = newScale / scale;
@@ -63,6 +68,17 @@
             return tg;
         }
         return null;
+    }
+
+    function inFullscreen() {
+        const tg = telegramApp();
+        if (tg) return !!tg.isFullscreen;
+        return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    // Нужны ли наши жесты (браузерный зум в полном экране и в Telegram не работает)
+    function customGesturesActive() {
+        return telegramApp() !== null || inFullscreen();
     }
 
     // Небольшая подсказка внизу экрана (если полный экран не получился)
@@ -96,8 +112,7 @@
                 return;
             }
             const el = document.documentElement;
-            const inFs = document.fullscreenElement || document.webkitFullscreenElement;
-            if (inFs) {
+            if (document.fullscreenElement || document.webkitFullscreenElement) {
                 const exit = document.exitFullscreen || document.webkitExitFullscreen;
                 if (exit) {
                     const r = exit.call(document);
@@ -121,7 +136,26 @@
         }
     }
 
-    // ---------- Отслеживание пальцев / мыши ----------
+    // ---------- Режим жестов: наши (в полном экране) или родные браузерные ----------
+    let lastMode = null;
+    function syncMode() {
+        const custom = customGesturesActive();
+        const ta = custom ? 'none' : 'manipulation';
+        document.documentElement.style.touchAction = ta;
+        document.body.style.touchAction = ta;
+        if (lastMode !== null && lastMode !== custom) resetView();   // при смене режима - на место
+        lastMode = custom;
+    }
+    document.addEventListener('fullscreenchange', syncMode);
+    document.addEventListener('webkitfullscreenchange', syncMode);
+    (function () {
+        const tg = telegramApp();
+        if (tg && typeof tg.onEvent === 'function') tg.onEvent('fullscreenChanged', syncMode);
+    })();
+    setInterval(syncMode, 500);
+    syncMode();
+
+    // ---------- Отслеживание пальцев (мышь игнорируем) ----------
     const pointers = new Map();   // id -> {x, y, sx, sy}
     let maxTravel = 0;            // как далеко любой палец ушёл от места касания
     let maxPointers = 0;          // сколько пальцев было одновременно
@@ -129,9 +163,10 @@
     let downTarget = null;        // на чём началось касание
     let pinchPrev = null;         // прошлое состояние щипка
     let lastTap = { t: 0, x: 0, y: 0 };
+    let lastTouchTime = 0;
     let suppressClick = false;
 
-    function inDebugPanel(e) {
+    function ignoredArea(e) {
         return e.target && e.target.closest && e.target.closest('#debug-panel, #fs-btn');
     }
     function onTvButton(target) {
@@ -139,13 +174,9 @@
     }
 
     document.addEventListener('pointerdown', function (e) {
-        if (inDebugPanel(e)) return;
-        if (e.pointerType === 'mouse' && e.button === 1) { // средняя кнопка мыши = сброс
-            e.preventDefault();
-            resetView();
-            return;
-        }
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (e.pointerType === 'mouse') return;
+        lastTouchTime = performance.now();
+        if (ignoredArea(e)) return;
 
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
         if (pointers.size === 1) {
@@ -169,23 +200,17 @@
     document.addEventListener('pointermove', function (e) {
         const p = pointers.get(e.pointerId);
         if (!p) return;
-        const prevX = p.x, prevY = p.y;
         p.x = e.clientX; p.y = e.clientY;
 
         const travel = Math.hypot(p.x - p.sx, p.y - p.sy);
         if (travel > maxTravel) maxTravel = travel;
 
-        // Пальцы на экране: зум и перетаскивание делает браузер сам, мы только считаем тапы
-        if (e.pointerType === 'touch') return;
+        // Вне полного экрана зум и перетаскивание делает сам браузер
+        if (!customGesturesActive()) return;
 
-        if (pointers.size === 1) {
-            // Один палец: двигаем телевизор (но не если начали с кнопки телевизора)
-            if (maxTravel > MOVE_THRESHOLD && !onTvButton(downTarget)) {
-                tx += p.x - prevX;
-                ty += p.y - prevY;
-                applyView();
-            }
-        } else if (pointers.size >= 2 && pinchPrev) {
+        // Один палец ничего не двигает (чтобы не мешать нажимать кнопки).
+        // Двумя пальцами: щипок = зум, движение обоих пальцев вместе = перемещение.
+        if (pointers.size >= 2 && pinchPrev) {
             const pts = Array.from(pointers.values());
             const fx = (pts[0].x + pts[1].x) / 2;
             const fy = (pts[0].y + pts[1].y) / 2;
@@ -206,7 +231,8 @@
 
         if (e.type === 'pointerup' && !moved) {
             if (maxPointers >= 2) {
-                // тап двумя пальцами - ничего не делаем (родной жест браузера)
+                // тап двумя пальцами = вернуть телевизор на место (в полном экране)
+                if (duration < 350 && customGesturesActive()) resetView();
             } else if (!onTvButton(downTarget)) {
                 // двойной тап = полный экран
                 const now = performance.now();
@@ -236,21 +262,14 @@
         }
     }, true);
 
-    // ---------- Колёсико мыши = зум (для компьютера) ----------
-    document.addEventListener('wheel', function (e) {
-        if (inDebugPanel(e)) return;
-        e.preventDefault();
-        const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
-        zoomAt(e.clientX, e.clientY, Math.exp(-delta * 0.0015), 0, 0);
-    }, { passive: false });
-
-    // ---------- Запасной вариант двойного тапа: событие dblclick ----------
+    // ---------- Запасной вариант двойного тапа: dblclick (только после касания, не от мыши) ----------
     document.addEventListener('dblclick', function (e) {
-        if (inDebugPanel(e) || onTvButton(e.target)) return;
+        if (performance.now() - lastTouchTime > 1500) return;   // это была мышь - игнорируем
+        if (ignoredArea(e) || onTvButton(e.target)) return;
         toggleFullscreen();
     });
 
-    // ---------- Кнопка полного экрана (появляется при касании, потом гаснет) ----------
+    // ---------- Кнопка полного экрана (только на сенсорных устройствах) ----------
     const fsStyle = document.createElement('style');
     fsStyle.textContent =
         '#fs-btn{position:fixed;right:calc(10px + env(safe-area-inset-right,0px));' +
@@ -258,7 +277,8 @@
         'display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.55);' +
         'border:1px solid rgba(255,255,255,0.35);border-radius:10px;cursor:pointer;z-index:9000;' +
         'opacity:0.7;transition:opacity 0.4s;touch-action:manipulation;}' +
-        '#fs-btn.idle{opacity:0;pointer-events:none;}';
+        '#fs-btn.idle{opacity:0;pointer-events:none;}' +
+        '@media (hover: hover) and (pointer: fine){#fs-btn{display:none;}}';
     document.head.appendChild(fsStyle);
 
     const fsBtn = document.createElement('button');
@@ -277,7 +297,8 @@
     document.body.appendChild(fsBtn);
 
     let fsBtnTimer;
-    function wakeFsBtn() {
+    function wakeFsBtn(e) {
+        if (e && e.pointerType === 'mouse') return;   // от мыши кнопку не показываем
         fsBtn.classList.remove('idle');
         clearTimeout(fsBtnTimer);
         fsBtnTimer = setTimeout(function () { fsBtn.classList.add('idle'); }, 3500);
@@ -286,7 +307,7 @@
     document.addEventListener('pointermove', wakeFsBtn, { passive: true });
     wakeFsBtn();
 
-    // ---------- Кнопка сброса в дебаг-панели (Shift + D) ----------
+    // ---------- Кнопка сброса вида в дебаг-панели (Shift + D) ----------
     const content = document.querySelector('#debug-panel .debug-content');
     if (content) {
         const group = document.createElement('div');
