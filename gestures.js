@@ -4,6 +4,7 @@
 //   Телефон / планшет:
 //     щипок двумя пальцами и перетаскивание - родные, делает сам браузер
 //     ДВОЙНОЙ ТАП - полный экран (ещё раз - выйти)
+//     КНОПКА в правом нижнем углу (появляется при касании) - тоже полный экран
 //
 //   Компьютер:
 //     колёсико мыши - зум, перетаскивание мышью - двигать,
@@ -64,7 +65,30 @@
         return null;
     }
 
+    // Небольшая подсказка внизу экрана (если полный экран не получился)
+    function showToast(text) {
+        let el = document.getElementById('fs-toast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'fs-toast';
+            el.style.cssText =
+                'position:fixed;left:50%;bottom:70px;transform:translateX(-50%);max-width:80vw;' +
+                'background:rgba(0,0,0,0.88);color:#fff;font:14px sans-serif;text-align:center;' +
+                'padding:10px 14px;border-radius:8px;z-index:9500;pointer-events:none;' +
+                'opacity:0;transition:opacity 0.3s;';
+            document.body.appendChild(el);
+        }
+        el.textContent = text;
+        el.style.opacity = '1';
+        clearTimeout(el._hideTimer);
+        el._hideTimer = setTimeout(function () { el.style.opacity = '0'; }, 4500);
+    }
+
+    let lastToggle = 0;
     function toggleFullscreen() {
+        const now = performance.now();
+        if (now - lastToggle < 600) return;   // защита от двойного срабатывания
+        lastToggle = now;
         try {
             const tg = telegramApp();
             if (tg) {
@@ -73,16 +97,28 @@
             }
             const el = document.documentElement;
             const inFs = document.fullscreenElement || document.webkitFullscreenElement;
-            let result;
             if (inFs) {
                 const exit = document.exitFullscreen || document.webkitExitFullscreen;
-                if (exit) result = exit.call(document);
-            } else {
-                const req = el.requestFullscreen || el.webkitRequestFullscreen;
-                if (req) result = req.call(el);
+                if (exit) {
+                    const r = exit.call(document);
+                    if (r && r.catch) r.catch(function () {});
+                }
+                return;
             }
-            if (result && result.catch) result.catch(function () {});
-        } catch (e) {}
+            const req = el.requestFullscreen || el.webkitRequestFullscreen;
+            if (!req) {
+                showToast('Этот браузер не умеет полный экран. Открой сайт в Chrome или добавь его на главный экран.');
+                return;
+            }
+            const result = req.call(el);
+            if (result && result.catch) {
+                result.catch(function () {
+                    showToast('Браузер не разрешил полный экран. Попробуй открыть сайт в Chrome.');
+                });
+            }
+        } catch (e) {
+            showToast('Не удалось включить полный экран.');
+        }
     }
 
     // ---------- Отслеживание пальцев / мыши ----------
@@ -96,7 +132,7 @@
     let suppressClick = false;
 
     function inDebugPanel(e) {
-        return e.target && e.target.closest && e.target.closest('#debug-panel');
+        return e.target && e.target.closest && e.target.closest('#debug-panel, #fs-btn');
     }
     function onTvButton(target) {
         return target && target.closest && target.closest('.tv-btn');
@@ -207,6 +243,48 @@
         const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
         zoomAt(e.clientX, e.clientY, Math.exp(-delta * 0.0015), 0, 0);
     }, { passive: false });
+
+    // ---------- Запасной вариант двойного тапа: событие dblclick ----------
+    document.addEventListener('dblclick', function (e) {
+        if (inDebugPanel(e) || onTvButton(e.target)) return;
+        toggleFullscreen();
+    });
+
+    // ---------- Кнопка полного экрана (появляется при касании, потом гаснет) ----------
+    const fsStyle = document.createElement('style');
+    fsStyle.textContent =
+        '#fs-btn{position:fixed;right:calc(10px + env(safe-area-inset-right,0px));' +
+        'bottom:calc(10px + env(safe-area-inset-bottom,0px));width:44px;height:44px;padding:0;' +
+        'display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.55);' +
+        'border:1px solid rgba(255,255,255,0.35);border-radius:10px;cursor:pointer;z-index:9000;' +
+        'opacity:0.7;transition:opacity 0.4s;touch-action:manipulation;}' +
+        '#fs-btn.idle{opacity:0;pointer-events:none;}';
+    document.head.appendChild(fsStyle);
+
+    const fsBtn = document.createElement('button');
+    fsBtn.id = 'fs-btn';
+    fsBtn.type = 'button';
+    fsBtn.title = 'Полный экран';
+    fsBtn.setAttribute('aria-label', 'Полный экран');
+    fsBtn.innerHTML =
+        '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ffffff" ' +
+        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+    fsBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        toggleFullscreen();
+    });
+    document.body.appendChild(fsBtn);
+
+    let fsBtnTimer;
+    function wakeFsBtn() {
+        fsBtn.classList.remove('idle');
+        clearTimeout(fsBtnTimer);
+        fsBtnTimer = setTimeout(function () { fsBtn.classList.add('idle'); }, 3500);
+    }
+    document.addEventListener('pointerdown', wakeFsBtn, { passive: true });
+    document.addEventListener('pointermove', wakeFsBtn, { passive: true });
+    wakeFsBtn();
 
     // ---------- Кнопка сброса в дебаг-панели (Shift + D) ----------
     const content = document.querySelector('#debug-panel .debug-content');
