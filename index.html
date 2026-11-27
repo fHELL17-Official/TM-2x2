@@ -19,7 +19,7 @@
     
     <!-- Подключаем цифровой шрифт для видика -->
     <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=7">
+    <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -34,6 +34,12 @@
         <video id="tv-screen" class="tv-off" playsinline muted preload="metadata"> 
             <source src="assets/video/ch01.mp4" type="video/mp4">
         </video>
+
+        <!-- Белый шум (рисуется кодом в static.js, файлы грузить не нужно) -->
+        <canvas id="static-video" class="static-video"></canvas>
+
+        <!-- Белая линия при схлопывании/включении кинескопа (видна даже на чёрном экране) -->
+        <div class="crt-line"></div>
 
         <!-- Белая точка для анимации гашения -->
         <div id="crt-dot" class="crt-dot"></div>
@@ -105,10 +111,11 @@
     </div>
 
     <!-- Подключение скриптов (строго в таком порядке) -->
-    <script src="media.js?v=7"></script>
-    <script src="config.js?v=7"></script>
-    <script src="app.js?v=7"></script>
-    <script src="logo.js?v=7"></script>
-    <script src="gestures.js?v=7"></script>
+    <script src="media.js?v=8"></script>
+    <script src="config.js?v=8"></script>
+    <script src="app.js?v=8"></script>
+    <script src="logo.js?v=8"></script>
+    <script src="gestures.js?v=8"></script>
+    <script src="static.js?v=8"></script>
 </body>
 </html>
