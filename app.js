@@ -334,7 +334,7 @@ function playCurrentFile() {
 // --- ОБРАБОТЧИКИ ВИДЕО ---
 if (video) {
     video.addEventListener('ended', () => {
-        if (currentMode === 'TV' && !isPoweringOff && !isPoweringOn && !video.classList.contains('tv-off')) {
+        if (!isPoweringOff && !isPoweringOn && !video.classList.contains('tv-off')) {
             currentFileIndex++;
             localStorage.removeItem(`channel_${channels[currentChannel].id}_last_pos`);
             playCurrentFile();
@@ -358,7 +358,7 @@ if (video) {
 
     video.addEventListener('error', () => {
         console.warn('Не удалось загрузить:', video.src);
-        if (currentMode === 'TV' && !isPoweringOff && !isPoweringOn) {
+        if (!isPoweringOff && !isPoweringOn) {
             currentFileIndex++;
             const flatPlaylist = getOrCreatePlaylist(channels[currentChannel]);
             if (currentFileIndex >= flatPlaylist.length) {
@@ -436,7 +436,7 @@ if (btnChPrev) { btnChPrev.addEventListener('pointerdown', (e) => { e.preventDef
 // --- POWER ---
 if (btnPower && video) {
     const tvSet = document.querySelector('.tv-set');
-    const POWER_LOCK_MS = 500;   // после того как экран погас, кнопка питания не реагирует ещё 1 секунду (в мс)
+    const POWER_LOCK_MS = 500;    // после того как экран погас, кнопка питания не реагирует ещё полсекунды (в мс)
     let powerLockedUntil = 0;
     btnPower.addEventListener('click', () => {
         if (isPoweringOff || isPoweringOn) return;   // идёт анимация включения/выключения - кнопка молчит
@@ -489,7 +489,7 @@ if (btnAct1) {
 if (btnAct2) {
     btnAct2.addEventListener('click', () => {
         if (!audioCtx) initAudioContext(); playSynthClick();
-        if (video.classList.contains('tv-off')) return;
+        if (video.classList.contains('tv-off') || isPoweringOff || isPoweringOn) return;
         currentMode = currentMode === 'TV' ? 'VCR' : 'TV';
         showOSD(currentMode === 'TV' ? 'TV MODE' : 'VIDEO-1 (VHS)');
         updateVhsDisplay();
