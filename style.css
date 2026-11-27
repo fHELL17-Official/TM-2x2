@@ -379,3 +379,9 @@ html, body {
 .tv-set.crt-on-anim .crt-line {
     animation: crt-line-expand 0.4s ease-out forwards;
 }
+
+/* Когда телевизор выключен - шума на экране нет НИКОГДА (без вспышек после схлопывания) */
+.tv-set:has(#tv-screen.tv-off) #static-video {
+    opacity: 0 !important;
+    transition: none !important;
+}
