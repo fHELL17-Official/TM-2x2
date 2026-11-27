@@ -436,7 +436,7 @@ if (btnChPrev) { btnChPrev.addEventListener('pointerdown', (e) => { e.preventDef
 // --- POWER ---
 if (btnPower && video) {
     const tvSet = document.querySelector('.tv-set');
-    const POWER_LOCK_MS = 1000;   // после выключения кнопка питания не реагирует 3 секунды
+    const POWER_LOCK_MS = 500;   // после выключения кнопка питания не реагирует 3 секунды
     let powerLockedUntil = 0;
     btnPower.addEventListener('click', () => {
         if (Date.now() < powerLockedUntil) return;   // телек молчит, пока не прошло 3 секунды
