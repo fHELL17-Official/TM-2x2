@@ -436,7 +436,7 @@ if (btnChPrev) { btnChPrev.addEventListener('pointerdown', (e) => { e.preventDef
 // --- POWER ---
 if (btnPower && video) {
     const tvSet = document.querySelector('.tv-set');
-    const POWER_LOCK_MS = 1000;   // после того как экран погас, кнопка питания не реагирует ещё 1 секунду (в мс)
+    const POWER_LOCK_MS = 500;   // после того как экран погас, кнопка питания не реагирует ещё 1 секунду (в мс)
     let powerLockedUntil = 0;
     btnPower.addEventListener('click', () => {
         if (isPoweringOff || isPoweringOn) return;   // идёт анимация включения/выключения - кнопка молчит
