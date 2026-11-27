@@ -321,3 +321,18 @@ body {
 .tv-time.no-line::before {
     display: none;
 }
+
+/* ========================================================= */
+/* ЖЕСТЫ НА ТЕЛЕФОНЕ                                          */
+/* manipulation = родные щипки и перетаскивание браузера      */
+/* РАБОТАЮТ, а двойной тап не приближает (он = полный экран)  */
+/* ========================================================= */
+html, body {
+    touch-action: manipulation;
+    overscroll-behavior: none;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.debug-panel { touch-action: pan-y; }
