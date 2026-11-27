@@ -2,7 +2,12 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=10.0, user-scalable=yes, viewport-fit=cover">
+    <!-- Режим "приложения" при добавлении на главный экран телефона (без полос браузера) -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#000000">
     <title>TM-2x2 (TimeMachine-2x2)</title>
     
     <!-- Логотип во вкладке и на телефоне -->
@@ -104,5 +109,6 @@
     <script src="config.js"></script>
     <script src="app.js"></script>
     <script src="logo.js"></script>
+    <script src="gestures.js"></script>
 </body>
 </html>
