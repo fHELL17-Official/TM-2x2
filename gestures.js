@@ -15,7 +15,23 @@
 // (громкость, каналы и т.д.), чтобы не мешать ими пользоваться.
 // ==========================================================
 
+// Запретить менять размер страницы на компьютере (Ctrl + колёсико, Ctrl + плюс/минус/0).
+// Если на большом экране понадобится увеличить страницу - поставь false.
+const BLOCK_PC_ZOOM = true;
+
 (function () {
+    if (BLOCK_PC_ZOOM) {
+        document.addEventListener('wheel', function (e) {
+            if (e.ctrlKey) e.preventDefault();
+        }, { passive: false });
+        document.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) &&
+                ['+', '-', '=', '_', '0', 'Add', 'Subtract'].indexOf(e.key) !== -1) {
+                e.preventDefault();
+            }
+        });
+    }
+
     const tvSet = document.querySelector('.tv-set');
     if (!tvSet) return;
 
