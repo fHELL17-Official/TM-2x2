@@ -4,7 +4,7 @@
 // ==========================================================
 
 // Путь к картинке логотипа (положи сюда свой файл, если хочешь другой)
-const LOGO_SRC = 'assets/img/logo2x2.png';
+const LOGO_SRC = 'assets/img/logo_2x2.png';
 
 // На каких каналах показывать логотип и часы (с белой полоской).
 // [1] = только на 1 канале (2x2). Чтобы показывать ещё и на канале 3: [1, 3]
@@ -14,14 +14,14 @@ const OVERLAY_CHANNELS = [1];
 // Когда подберёшь идеальные значения в панели, нажми
 // "СКОПИРОВАТЬ НАСТРОЙКИ" и вставь сюда вместо этого блока.
 const LOGO_DEFAULTS = {
-    "visible": 1,
-    "right": 25,
-    "bottom": 46.3,
-    "width": 9.1,
-    "opacity": 100,
-    "maskOn": 1,
-    "maskPad": 150,
-    "maskOpacity": 0
+    visible: 1,      // 1 = лого показано, 0 = скрыто
+    right: 17,       // отступ справа, % ширины телевизора
+    bottom: 14,      // отступ снизу, % высоты телевизора
+    width: 4.5,      // размер лого, % ширины телевизора
+    opacity: 100,    // прозрачность лого, %
+    maskOn: 1,       // 1 = чёрная подложка под лого (закрывает старый логотип в видео)
+    maskPad: 10,     // насколько подложка больше лого, %
+    maskOpacity: 90  // плотность подложки, %
 };
 
 // СТАНДАРТНЫЕ НАСТРОЙКИ ЧАСОВ (время берётся с компьютера, где открыт сайт).
@@ -29,8 +29,12 @@ const CLOCK_DEFAULTS = {
     visible: 1,      // 1 = часы показаны, 0 = скрыты
     top: 15,         // отступ сверху, % высоты телевизора
     left: 49,        // положение по горизонтали (центр часов), % ширины телевизора
-    size: 1.6,         // размер цифр, % ширины телевизора
-    opacity: 100      // прозрачность, %
+    size: 2,         // размер цифр, % ширины телевизора
+    opacity: 80,     // прозрачность, %
+    lineOn: 1,       // 1 = белая полоска над часами, 0 = без неё
+    lineH: 0.12,     // толщина полоски (в долях размера цифр)
+    lineGap: 0.15,   // расстояние от полоски до цифр (в долях размера цифр)
+    lineW: 100       // длина полоски, % от ширины цифр
 };
 
 (function () {
@@ -245,7 +249,7 @@ const CLOCK_DEFAULTS = {
                 { key: 'opacity', label: 'Прозрачность %',     min: 0,   max: 100, step: 1 },
                 { key: 'lineH',   label: 'Полоска: толщина',   min: 0.02, max: 0.5, step: 0.01 },
                 { key: 'lineGap', label: 'Полоска: отступ до цифр', min: 0, max: 1, step: 0.01 },
-                { key: 'lineW',   label: 'Полоска: длина %',   min: 50,  max: 500, step: 1 }
+                { key: 'lineW',   label: 'Полоска: длина %',   min: 50,  max: 200, step: 1 }
             ],
             apply: function (s) {
                 timeEl.style.display = s.visible ? '' : 'none';
@@ -272,7 +276,7 @@ const CLOCK_DEFAULTS = {
         if (!overlayLayer) return;
         let show = true;
         try {
-            show = OVERLAY_CHANNELS.indexOf(channels[currentChannel].id) !== -1;
+            show = OVERLAY_CHANNELS.indexOf(channels[currentChannel].id) !== -1 && currentMode !== 'VCR';   // на входе AV логотипа и часов нет
         } catch (e) {}
         overlayLayer.style.visibility = show ? '' : 'hidden';
     }
