@@ -30,11 +30,7 @@ const CLOCK_DEFAULTS = {
     top: 15,         // отступ сверху, % высоты телевизора
     left: 49,        // положение по горизонтали (центр часов), % ширины телевизора
     size: 2,         // размер цифр, % ширины телевизора
-    opacity: 80,     // прозрачность, %
-    lineOn: 1,       // 1 = белая полоска над часами, 0 = без неё
-    lineH: 0.12,     // толщина полоски (в долях размера цифр)
-    lineGap: 0.15,   // расстояние от полоски до цифр (в долях размера цифр)
-    lineW: 100       // длина полоски, % от ширины цифр
+    opacity: 100      // прозрачность, %
 };
 
 (function () {
@@ -239,17 +235,13 @@ const CLOCK_DEFAULTS = {
             defaults: CLOCK_DEFAULTS,
             copyName: 'CLOCK_DEFAULTS',
             checks: [
-                { key: 'visible', label: 'Показывать часы' },
-                { key: 'lineOn',  label: 'Белая полоска над часами' }
+                { key: 'visible', label: 'Показывать часы' }
             ],
             params: [
                 { key: 'top',     label: 'Отступ сверху %',    min: 0,   max: 60,  step: 0.1 },
                 { key: 'left',    label: 'По горизонтали %',   min: 0,   max: 100, step: 0.1 },
                 { key: 'size',    label: 'Размер цифр %',      min: 0.5, max: 8,   step: 0.1 },
-                { key: 'opacity', label: 'Прозрачность %',     min: 0,   max: 100, step: 1 },
-                { key: 'lineH',   label: 'Полоска: толщина',   min: 0.02, max: 0.5, step: 0.01 },
-                { key: 'lineGap', label: 'Полоска: отступ до цифр', min: 0, max: 1, step: 0.01 },
-                { key: 'lineW',   label: 'Полоска: длина %',   min: 50,  max: 200, step: 1 }
+                { key: 'opacity', label: 'Прозрачность %',     min: 0,   max: 100, step: 1 }
             ],
             apply: function (s) {
                 timeEl.style.display = s.visible ? '' : 'none';
@@ -259,10 +251,6 @@ const CLOCK_DEFAULTS = {
                 const tvWidth = tvSet ? tvSet.offsetWidth : 1000;
                 timeEl.style.fontSize = (tvWidth * s.size / 100) + 'px';
                 timeEl.style.setProperty('--clock-opacity', s.opacity / 100);
-                timeEl.classList.toggle('no-line', !s.lineOn);
-                timeEl.style.setProperty('--clock-line-h', s.lineH + 'em');
-                timeEl.style.setProperty('--clock-line-gap', s.lineGap + 'em');
-                timeEl.style.setProperty('--clock-line-ratio', s.lineW / 100);
             }
         });
         window.addEventListener('resize', clock.reapply);
