@@ -120,17 +120,11 @@ function showOSD(text) {
 function updateVhsDisplay() {
     if (!vhsDisplay) return;
     if ((video && video.classList.contains('tv-off')) || isPoweringOff || isPoweringOn) { vhsDisplay.textContent = ''; return; }
-    if (currentMode === 'TV') {
-        const now = new Date();
-        vhsDisplay.textContent = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
-    } else if (currentMode === 'VCR' && video) {
-        let sec = Math.floor(video.currentTime);
-        vhsDisplay.textContent = ` ${Math.floor(sec / 3600).toString().padStart(2, '0')}:${Math.floor((sec % 3600) / 60).toString().padStart(2, '0')}:${(sec % 60).toString().padStart(2, '0')}`;
-    }
+    const now = new Date();
+    vhsDisplay.textContent = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
 }
 
-setInterval(() => { if (video && !video.classList.contains('tv-off') && currentMode === 'TV' && !isPoweringOff && !isPoweringOn) updateVhsDisplay(); }, 1000);
-if (video) video.addEventListener('timeupdate', () => { if (currentMode === 'VCR' && !isPoweringOff && !isPoweringOn) updateVhsDisplay(); });
+setInterval(() => { if (video && !video.classList.contains('tv-off') && !isPoweringOff && !isPoweringOn) updateVhsDisplay(); }, 1000);
 
 function advanceFromPos(flatPlaylist, fileIndex, videoTime, elapsed) {
     let remaining = elapsed;
@@ -393,6 +387,7 @@ function switchChannel(index) {
     if (!video || isPoweringOff || isPoweringOn || video.classList.contains('tv-off')) return;
     if (index < 0) return;
     if (index >= channels.length) index = 0;
+    if (currentMode === 'VCR') exitAvMode(false);   // с входа AV кнопки каналов возвращают на ТВ
     
     if (video && !video.paused) {
         const lastPosKey = `channel_${channels[currentChannel].id}_last_pos`;
@@ -442,7 +437,7 @@ if (btnPower && video) {
         if (isPoweringOff || isPoweringOn) return;   // идёт анимация включения/выключения - кнопка молчит
         if (Date.now() < powerLockedUntil) return;   // экран погас недавно - телек молчит, пока не пройдёт таймер
         if (!audioCtx) initAudioContext(); playSynthClick();
-        if (video.paused || video.classList.contains('tv-off')) {
+        if ((video.paused && currentMode !== 'VCR') || video.classList.contains('tv-off')) {
             isPoweringOn = true; playCRTPowerOnSound();
             video.classList.remove('tv-off'); video.style.opacity = '1'; video.muted = false;
             if (staticVideo) staticVideo.classList.add('show');   // пока видео грузится - белый шум, а не чёрный экран
@@ -459,7 +454,7 @@ if (btnPower && video) {
             if (vhsDisplay) vhsDisplay.textContent = '';
             playCRTPowerOffSound(); fadeOutVideoVolume(800);
             if (tvSet) tvSet.classList.add('crt-off-anim');
-            setTimeout(() => { powerLockedUntil = Date.now() + POWER_LOCK_MS; if (osd) { osd.style.transition = 'none'; osd.classList.remove('show'); clearTimeout(osdTimer); void osd.offsetWidth; osd.style.transition = ''; } if (staticVideo) staticVideo.classList.remove('show'); video.pause(); video.style.opacity = ''; video.classList.add('tv-off'); if (tvSet) tvSet.classList.remove('crt-off-anim'); isPoweringOff = false; video.volume = parseFloat(localStorage.getItem('tv_volume')) || 0.5; }, 950);
+            setTimeout(() => { powerLockedUntil = Date.now() + POWER_LOCK_MS; currentMode = 'TV'; avSwitching = false; if (tvSet) tvSet.classList.remove('av-mode'); setAvLabel(false); if (staticVideo) delete staticVideo.dataset.hold; if (osd) { osd.style.transition = 'none'; osd.classList.remove('show'); clearTimeout(osdTimer); void osd.offsetWidth; osd.style.transition = ''; } if (staticVideo) staticVideo.classList.remove('show'); video.pause(); video.style.opacity = ''; video.classList.add('tv-off'); if (tvSet) tvSet.classList.remove('crt-off-anim'); isPoweringOff = false; video.volume = parseFloat(localStorage.getItem('tv_volume')) || 0.5; }, 950);
         }
     });
 }
@@ -485,14 +480,62 @@ if (btnAct1) {
     });
 }
 
-// --- TV/VIDEO ---
+// --- TV/VIDEO: вход AV (синий экран) и обратно на ТВ ---
+// currentMode: 'TV' = обычный эфир, 'VCR' = вход AV (синий экран + надпись AV в углу)
+const avLabel = document.getElementById('av-label');
+let avSwitching = false;   // идёт переключение - кнопка пока молчит
+
+function setAvLabel(on) {
+    if (avLabel) avLabel.classList.toggle('on', on);
+}
+
+// Если на входе AV вдруг что-то запустило видео - сразу останавливаем
+if (video) video.addEventListener('playing', () => { if (currentMode === 'VCR') video.pause(); });
+
+function enterAvMode() {
+    avSwitching = true;
+    currentMode = 'VCR';
+    if (bufferingTimeout) { clearTimeout(bufferingTimeout); bufferingTimeout = null; }
+    if (audioCtx) playTapeHissBurst();
+    if (staticVideo) { staticVideo.dataset.hold = '1'; staticVideo.classList.add('show'); }   // короткая помеха при переключении
+    video.pause();
+    setTimeout(() => {
+        const tv = document.querySelector('.tv-set');
+        if (currentMode === 'VCR' && tv) {
+            tv.classList.add('av-mode');
+            setAvLabel(true);
+        }
+        if (staticVideo) { staticVideo.classList.remove('show'); delete staticVideo.dataset.hold; }
+        avSwitching = false;
+    }, 380);
+}
+
+function exitAvMode(withFlash) {
+    currentMode = 'TV';
+    const tv = document.querySelector('.tv-set');
+    if (tv) tv.classList.remove('av-mode');
+    setAvLabel(false);
+    if (!withFlash) { avSwitching = false; return; }
+    avSwitching = true;
+    if (audioCtx) playTapeHissBurst();
+    if (staticVideo) staticVideo.classList.add('show');
+    video.style.opacity = '0';
+    setTimeout(() => {
+        syncChannelBroadcast();   // эфир продолжился "в реальном времени", пока мы были на AV
+        avSwitching = false;
+    }, 300);
+}
+
 if (btnAct2) {
     btnAct2.addEventListener('click', () => {
         if (!audioCtx) initAudioContext(); playSynthClick();
-        if (video.classList.contains('tv-off') || isPoweringOff || isPoweringOn) return;
-        currentMode = currentMode === 'TV' ? 'VCR' : 'TV';
-        showOSD(currentMode === 'TV' ? 'TV MODE' : 'VIDEO-1 (VHS)');
-        updateVhsDisplay();
+        if (video.classList.contains('tv-off') || isPoweringOff || isPoweringOn || avSwitching) return;
+        if (currentMode === 'TV') {
+            enterAvMode();
+        } else {
+            exitAvMode(true);
+            showOSD('TV');
+        }
     });
 }
 
