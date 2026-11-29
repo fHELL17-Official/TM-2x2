@@ -71,14 +71,6 @@ body {
     z-index: -1;
 }
 
-/* Эффект "зашакаленного" VHS-логотипа */
-.channel-logo {
-    width: 45px; 
-    height: auto;
-    opacity: 1;
-    filter: drop-shadow(0 0 1px #000) blur(0.5px) contrast(1.2); 
-}
-
 /* --- ЭКРАННЫЕ ЧАСЫ --- */
 .tv-time {
     position: absolute;
@@ -386,7 +378,7 @@ html, body {
 
 /* Надпись AV: зелёная, как и остальное экранное меню, горит всё время */
 .av-label {
-    position: absolute; top: 15%; right: 20.5%;
+    position: absolute; top: 15%; right: 23.5%;
     color: #00ff00; font-size: clamp(1rem, 2.5vw, 1.5rem); font-weight: bold;
     text-shadow: 0 0 5px #00ff00;
     opacity: 0; pointer-events: none;
