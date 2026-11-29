@@ -30,7 +30,7 @@ const CLOCK_DEFAULTS = {
     top: 15,         // отступ сверху, % высоты телевизора
     left: 49,        // положение по горизонтали (центр часов), % ширины телевизора
     size: 2,         // размер цифр, % ширины телевизора
-    opacity: 100      // прозрачность, %
+    opacity: 100     // прозрачность, %
 };
 
 (function () {
@@ -69,7 +69,9 @@ const CLOCK_DEFAULTS = {
         const refreshers = [];
         const content = document.querySelector('#debug-panel .debug-content');
 
-        if (content) {
+        reapply();   // сначала применяем настройки: даже если панель вдруг сломается, лого и часы будут работать
+
+        if (content) try {
             injectCss();
 
             const group = document.createElement('div');
@@ -146,6 +148,23 @@ const CLOCK_DEFAULTS = {
                 refresh();
             });
 
+            const status = document.createElement('div');
+            status.style.fontSize = '12px';
+
+            const copyBtn = document.createElement('button');
+            copyBtn.textContent = 'СКОПИРОВАТЬ НАСТРОЙКИ';
+            copyBtn.addEventListener('click', function () {
+                const text = 'const ' + cfg.copyName + ' = ' + JSON.stringify(s, null, 4) + ';';
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(
+                        function () { status.textContent = 'Скопировано! Вставь в logo.js'; },
+                        function () { window.prompt('Скопируй (Ctrl+C):', text); }
+                    );
+                } else {
+                    window.prompt('Скопируй (Ctrl+C):', text);
+                }
+            });
+
             const resetBtn = document.createElement('button');
             resetBtn.textContent = 'СБРОСИТЬ К СТАНДАРТУ';
             resetBtn.className = 'btn-danger';
@@ -160,9 +179,10 @@ const CLOCK_DEFAULTS = {
             group.appendChild(resetBtn);
             group.appendChild(status);
             content.appendChild(group);
+        } catch (e) {
+            console.warn('Панель настройки не собралась:', e);
         }
 
-        reapply();
         return { reapply: reapply };
     }
 
