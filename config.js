@@ -25,7 +25,7 @@ const TV_SCHEDULE = {
     // ВОСКРЕСЕНЬЕ
     0: {
         channel1: day(
-            series('futurama', 1)
+            series('futurama', 13)
         )
     }
 };
