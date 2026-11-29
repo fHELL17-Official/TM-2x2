@@ -385,3 +385,38 @@ html, body {
     opacity: 0 !important;
     transition: none !important;
 }
+
+
+/* ========================================================= */
+/* ВХОД AV (кнопка TV/VIDEO): синий экран + надпись AV        */
+/* ========================================================= */
+.av-screen {
+    position: absolute; top: 13.5%; left: 17%; width: 64%; height: 42.8%;
+    border-radius: 4% / 6%;
+    z-index: 2; pointer-events: none;
+    background: radial-gradient(ellipse at center, #1a38ea 0%, #0f26d6 60%, #0a1cac 100%);
+    opacity: 0;
+}
+.tv-set.av-mode .av-screen { opacity: 1; }
+
+/* Синий экран схлопывается при выключении, как и обычная картинка */
+.tv-set.av-mode.crt-off-anim .av-screen {
+    animation: crt-collapse 0.6s cubic-bezier(0.25, 0.8, 0.3, 1) forwards;
+    transform-origin: center center;
+}
+
+/* Надпись AV: зелёная, как и остальное экранное меню, горит всё время */
+.av-label {
+    position: absolute; top: 15%; right: 20.5%;
+    color: #00ff00; font-size: clamp(1rem, 2.5vw, 1.5rem); font-weight: bold;
+    text-shadow: 0 0 5px #00ff00;
+    opacity: 0; pointer-events: none;
+}
+.av-label.on { opacity: 1; }
+
+/* Телевизор выключен - ни синего экрана, ни надписи (без вспышек) */
+.tv-set:has(#tv-screen.tv-off) .av-screen,
+.tv-set:has(#tv-screen.tv-off) .av-label {
+    opacity: 0 !important;
+    transition: none !important;
+}
