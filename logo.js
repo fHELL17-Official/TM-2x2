@@ -21,7 +21,7 @@ const LOGO_DEFAULTS = {
     "opacity": 100,
     "maskOn": 0,
     "maskPad": 10,
-    "maskOpacity": 90
+    "maskOpacity": 0
 };
 
 // СТАНДАРТНЫЕ НАСТРОЙКИ ЧАСОВ (время берётся с компьютера, где открыт сайт).
