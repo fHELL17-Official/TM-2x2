@@ -44,6 +44,7 @@
     // Если телевизор выключен - шума тоже быть не должно.
     setInterval(function () {
         if (!video || !canvas.classList.contains('show')) return;
+        if (canvas.dataset.hold) return;   // идёт переключение на AV - шум держит app.js
         const tvOff = video.classList.contains('tv-off');
         const videoReady = !video.paused && video.readyState >= 3 && video.style.opacity !== '0';
         if (tvOff || videoReady) canvas.classList.remove('show');
