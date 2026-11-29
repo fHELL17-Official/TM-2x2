@@ -146,23 +146,6 @@ const CLOCK_DEFAULTS = {
                 refresh();
             });
 
-            const status = document.createElement('div');
-            status.style.fontSize = '12px';
-
-            const copyBtn = document.createElement('button');
-            copyBtn.textContent = 'СКОПИРОВАТЬ НАСТРОЙКИ';
-            copyBtn.addEventListener('click', function () {
-                const text = 'const ' + cfg.copyName + ' = ' + JSON.stringify(s, null, 4) + ';';
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(text).then(
-                        function () { status.textContent = 'Скопировано! Вставь в logo.js'; },
-                        function () { window.prompt('Скопируй (Ctrl+C):', text); }
-                    );
-                } else {
-                    window.prompt('Скопируй (Ctrl+C):', text);
-                }
-            });
-
             const resetBtn = document.createElement('button');
             resetBtn.textContent = 'СБРОСИТЬ К СТАНДАРТУ';
             resetBtn.className = 'btn-danger';
