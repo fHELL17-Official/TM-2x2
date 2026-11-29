@@ -19,7 +19,7 @@
     
     <!-- Подключаем цифровой шрифт для видика -->
     <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=11">
+    <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 
@@ -28,12 +28,17 @@
         <!-- OSD Экранные надписи -->
         <div class="fx-wrap fx-wrap-osd">
             <div id="tv-osd" class="tv-osd"></div>
+            <!-- Надпись AV в углу (горит всё время, пока включён вход AV) -->
+            <div id="av-label" class="av-label">AV</div>
         </div>
 
         <!-- Кинескоп -->
         <video id="tv-screen" class="tv-off" playsinline muted preload="metadata"> 
             <source src="assets/video/ch01.mp4" type="video/mp4">
         </video>
+
+        <!-- Синий экран входа AV (кнопка TV/VIDEO) -->
+        <div class="av-screen"></div>
 
         <!-- Белый шум (рисуется кодом в static.js, файлы грузить не нужно) -->
         <canvas id="static-video" class="static-video"></canvas>
@@ -111,11 +116,11 @@
     </div>
 
     <!-- Подключение скриптов (строго в таком порядке) -->
-    <script src="media.js?v=11"></script>
-    <script src="config.js?v=11"></script>
-    <script src="app.js?v=11"></script>
-    <script src="logo.js?v=11"></script>
-    <script src="gestures.js?v=11"></script>
-    <script src="static.js?v=11"></script>
+    <script src="media.js?v=12"></script>
+    <script src="config.js?v=12"></script>
+    <script src="app.js?v=12"></script>
+    <script src="logo.js?v=12"></script>
+    <script src="gestures.js?v=12"></script>
+    <script src="static.js?v=12"></script>
 </body>
 </html>
