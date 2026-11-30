@@ -4,26 +4,37 @@
 // groups - сериалы: серии идут ПО ПОРЯДКУ
 // pools  - наборы роликов (бамперы, реклама...) - сейчас не используются
 //
-// Каждая серия - отдельная строчка в кавычках.
-// После каждой строчки нужна запятая, кроме последней.
+// ВАЖНО:
+// Сам archive.org в Казахстане заблокирован, но его файловые серверы
+// (ia600106.us.archive.org) открываются. Поэтому ссылки идут напрямую
+// на файловый сервер, а не через archive.org/download/...
+//
+// Если сервер когда-нибудь переедет, поменяй IA_ITEM_BASE на другой
+// адрес из https://archive.org/metadata/futurama1_202611 (поле d1/d2).
 // ==========================================================
+
+const IA_ITEM_BASE = 'https://ia600106.us.archive.org/9/items/futurama1_202611/';
+
+// Собирает прямую ссылку на файл внутри item.
+// encodeURIComponent кодирует пробелы, запятые, апострофы и т.п.
+const iaFile = (path) => IA_ITEM_BASE + path.split('/').map(encodeURIComponent).join('/');
 
 const MEDIA_DB = {
     groups: {
         futurama: [
-            'https://archive.org/download/futurama1_202611/Season%2001/1E01%20-%20Space%20Pilot%203000.mp4',
-            'https://archive.org/download/futurama1_202611/Season%2001/1E02%20-%20The%20Series%20Has%20Landed.mp4',
-            'https://archive.org/download/futurama1_202611/Season%2001/1E03%20-%20I%2C%20Roommate.mp4',
-            'https://archive.org/download/futurama1_202611/Season%2001/1E04%20-%20Love’s%20Labours%20Lost%20in%20Space.mp4',
-            'https://archive.org/download/futurama1_202611/Season%2001/1E05%20-%20Fear%20of%20a%20Bot%20Planet.mp4',
-            'https://archive.org/download/futurama1_202611/Season%2001/1E06%20-%20A%20Fishful%20of%20Dollars.mp4',
-            'https://archive.org/download/futurama1_202611/Season%2001/1E07%20-%20My%20Three%20Suns.mp4',
-            'https://archive.org/download/futurama1_202611/Season%2001/1E08%20-%20A%20Big%20Piece%20of%20Garbage.mp4',
-            'https://archive.org/download/futurama1_202611/Season%2001/1E09%20-%20Hell%20Is%20Other%20Robots.mp4',
-            'https://archive.org/download/futurama1_202611/Season%2001/1E10%20-%20A%20Flight%20to%20Remember.mp4',
-            'https://archive.org/download/futurama1_202611/Season%2001/1E11%20-%20Mars%20University.mp4',
-            'https://archive.org/download/futurama1_202611/Season%2001/1E12%20-%20When%20Aliens%20Attack.mp4',
-            'https://archive.org/download/futurama1_202611/Season%2001/1E13%20-%20Fry%20and%20the%20Slurm%20Factory.mp4'
+            iaFile('Season 01/1E01 - Space Pilot 3000.mp4'),
+            iaFile('Season 01/1E02 - The Series Has Landed.mp4'),
+            iaFile('Season 01/1E03 - I, Roommate.mp4'),
+            iaFile('Season 01/1E04 - Love’s Labours Lost in Space.mp4'),
+            iaFile('Season 01/1E05 - Fear of a Bot Planet.mp4'),
+            iaFile('Season 01/1E06 - A Fishful of Dollars.mp4'),
+            iaFile('Season 01/1E07 - My Three Suns.mp4'),
+            iaFile('Season 01/1E08 - A Big Piece of Garbage.mp4'),
+            iaFile('Season 01/1E09 - Hell Is Other Robots.mp4'),
+            iaFile('Season 01/1E10 - A Flight to Remember.mp4'),
+            iaFile('Season 01/1E11 - Mars University.mp4'),
+            iaFile('Season 01/1E12 - When Aliens Attack.mp4'),
+            iaFile('Season 01/1E13 - Fry and the Slurm Factory.mp4')
         ]
     },
     pools: {
