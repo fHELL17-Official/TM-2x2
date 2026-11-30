@@ -9,8 +9,13 @@
 
 (function () {
     const canvas = document.getElementById('static-video');
-    const video = document.getElementById('tv-screen');
     if (!canvas || !canvas.getContext) return;
+
+    // Видео теперь два (второе тихо грузит следующую серию),
+    // поэтому активный кинескоп ищем по классу, а не по ID.
+    function getActiveVideo() {
+        return document.querySelector('.tv-screen.active');
+    }
 
     const W = 192, H = 144;           // маленький холст, растягивается на весь экран
     canvas.width = W;
@@ -43,6 +48,7 @@
     // Страховка: если шум "залип", а видео уже нормально играет - убираем его.
     // Если телевизор выключен - шума тоже быть не должно.
     setInterval(function () {
+        const video = getActiveVideo();
         if (!video || !canvas.classList.contains('show')) return;
         if (canvas.dataset.hold) return;   // идёт переключение на AV - шум держит app.js
         const tvOff = video.classList.contains('tv-off');
