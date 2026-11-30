@@ -7,6 +7,25 @@ if (window.Telegram && window.Telegram.WebApp) {
 
 let video = document.getElementById('tv-screen');
 let preloadVideo = document.getElementById('tv-screen-next');
+
+// Совместимость со старым index.html, который мог остаться в кэше:
+// если второго кинескопа нет - создаём его сами, а активному видео
+// добавляем класс active. Иначе новый CSS скрывает единственный <video>.
+if (video) {
+    if (!video.classList.contains('active')) video.classList.add('active');
+    video.querySelectorAll('source').forEach(s => s.remove());
+}
+if (video && !preloadVideo) {
+    preloadVideo = document.createElement('video');
+    preloadVideo.id = 'tv-screen-next';
+    preloadVideo.className = 'tv-screen';
+    preloadVideo.playsInline = true;
+    preloadVideo.muted = true;
+    preloadVideo.preload = 'auto';
+    video.parentNode.insertBefore(preloadVideo, video.nextSibling);
+}
+if (preloadVideo) preloadVideo.querySelectorAll('source').forEach(s => s.remove());
+
 const crtOverlay = document.querySelector('.crt-overlay'); // Исправлено на querySelector, т.к. нет ID
 const staticOverlay = document.getElementById('static-overlay');
 const staticVideo = document.getElementById('static-video'); // Добавлено
