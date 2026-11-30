@@ -15,13 +15,27 @@ body {
 }
 
 /* СЛОИ */
-#tv-screen {
+.tv-screen {
     position: absolute; top: 13.5%; left: 17%; width: 64%; height: 42.8%;
     object-fit: cover; border-radius: 4% / 6%;
     z-index: 1; background-color: #000;
     transition: opacity 0.3s ease;
 }
-#tv-screen.tv-off { opacity: 0; }
+.tv-screen.tv-off { opacity: 0; }
+/* Второй кинескоп спрятан, но продолжает качать следующую серию */
+.tv-screen:not(.active):not(.leaving) {
+    opacity: 0 !important;
+    visibility: hidden;
+    pointer-events: none;
+    z-index: 0;
+}
+/* Старый кадр плавно растворяется, пока новый уже играет */
+.tv-screen.leaving {
+    visibility: visible;
+    opacity: 0;
+    z-index: 2;
+    transition: opacity 0.25s ease;
+}
 
 /* Видео-шум (Локальный) */
 .static-video {
@@ -55,7 +69,7 @@ body {
     transition: opacity 0.3s;
 }
 
-#tv-screen:not(.tv-off) ~ .logo-overlay {
+.tv-screen.active:not(.tv-off) ~ .logo-overlay {
     opacity: 1;
 }
 
@@ -106,7 +120,7 @@ body {
     transition: opacity 0.3s;
 }
 
-#tv-screen:not(.tv-off) ~ .tv-time {
+.tv-screen.active:not(.tv-off) ~ .tv-time {
     opacity: 0.85;
 }
 
@@ -161,7 +175,7 @@ body {
     70% { transform: scale(0.15, 0.002); filter: grayscale(1) brightness(20) contrast(200); opacity: 1; }
     100% { transform: scale(0, 0); filter: grayscale(1) brightness(50) contrast(300); opacity: 0; }
 }
-.tv-set.crt-off-anim #tv-screen, .tv-set.crt-off-anim #static-video, .tv-set.crt-off-anim .crt-overlay {
+.tv-set.crt-off-anim .tv-screen.active, .tv-set.crt-off-anim #static-video, .tv-set.crt-off-anim .crt-overlay {
     animation: crt-collapse 0.6s cubic-bezier(0.25, 0.8, 0.3, 1) forwards;
     transform-origin: center center;
 }
@@ -178,7 +192,7 @@ body {
     50% { opacity: 1; filter: brightness(2); }
     100% { opacity: 1; transform: scale(1); filter: brightness(1); }
 }
-.tv-set.crt-on-anim #tv-screen, .tv-set.crt-on-anim #static-video {
+.tv-set.crt-on-anim .tv-screen.active, .tv-set.crt-on-anim #static-video {
     animation: crt-power-on 0.4s ease-out forwards;
 }
 
@@ -222,7 +236,7 @@ body {
 }
 
 /* Показываем часы, когда телик включен */
-.tv-set:has(#tv-screen:not(.tv-off)) .tv-time {
+.tv-set:has(.tv-screen.active:not(.tv-off)) .tv-time {
     opacity: 0.80;
 }
 
@@ -239,7 +253,7 @@ body {
 }
 
 /* Показываем лого, когда телик включен */
-.tv-set:has(#tv-screen:not(.tv-off)) .logo-overlay {
+.tv-set:has(.tv-screen.active:not(.tv-off)) .logo-overlay {
     opacity: 1;
 }
 
@@ -260,8 +274,8 @@ body {
 /* ========================================= */
 /* Когда телик выключен (класс tv-off), часы и логотип ждут 0.4 секунды, 
    пока схлопнется картинка, и только потом плавно растворяются */
-.tv-set:has(#tv-screen.tv-off) .tv-time,
-.tv-set:has(#tv-screen.tv-off) .logo-overlay {
+.tv-set:has(.tv-screen.active.tv-off) .tv-time,
+.tv-set:has(.tv-screen.active.tv-off) .logo-overlay {
     transition-delay: 0s; 
 }
 
@@ -286,18 +300,18 @@ body {
 }
 
 /* Когда телик окончательно выключен - лого пропадает мгновенно (без вспышки) */
-.tv-set:has(#tv-screen.tv-off) .logo-overlay {
+.tv-set:has(.tv-screen.active.tv-off) .logo-overlay {
     transition: none;
 }
 
 /* ========================================================= */
 /* ЭКРАННЫЕ ЧАСЫ: прозрачность задаётся из панели (Shift + D) */
 /* ========================================================= */
-.tv-set:has(#tv-screen:not(.tv-off)) .tv-time {
+.tv-set:has(.tv-screen.active:not(.tv-off)) .tv-time {
     opacity: var(--clock-opacity, 0.8);
 }
 /* Когда телик выключен - часы пропадают мгновенно (без вспышки после схлопывания) */
-.tv-set:has(#tv-screen.tv-off) .tv-time {
+.tv-set:has(.tv-screen.active.tv-off) .tv-time {
     transition: none;
 }
 
@@ -360,7 +374,7 @@ html, body {
 }
 
 /* Когда телевизор выключен - шума на экране нет НИКОГДА (без вспышек после схлопывания) */
-.tv-set:has(#tv-screen.tv-off) #static-video {
+.tv-set:has(.tv-screen.active.tv-off) #static-video {
     opacity: 0 !important;
     transition: none !important;
 }
@@ -394,8 +408,8 @@ html, body {
 .av-label.on { opacity: 1; }
 
 /* Телевизор выключен - ни синего экрана, ни надписи (без вспышек) */
-.tv-set:has(#tv-screen.tv-off) .av-screen,
-.tv-set:has(#tv-screen.tv-off) .av-label {
+.tv-set:has(.tv-screen.active.tv-off) .av-screen,
+.tv-set:has(.tv-screen.active.tv-off) .av-label {
     opacity: 0 !important;
     transition: none !important;
 }
