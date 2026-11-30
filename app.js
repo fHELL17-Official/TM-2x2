@@ -5,7 +5,8 @@ if (window.Telegram && window.Telegram.WebApp) {
     tg.expand();
 }
 
-const video = document.getElementById('tv-screen');
+let video = document.getElementById('tv-screen');
+let preloadVideo = document.getElementById('tv-screen-next');
 const crtOverlay = document.querySelector('.crt-overlay'); // Исправлено на querySelector, т.к. нет ID
 const staticOverlay = document.getElementById('static-overlay');
 const staticVideo = document.getElementById('static-video'); // Добавлено
@@ -101,6 +102,13 @@ let isPoweringOff = false;
 let isPoweringOn = false;
 let bufferingTimeout = null;
 
+// --- ПРЕДЗАГРУЗКА СЛЕДУЮЩЕЙ СЕРИИ ---
+let preloadIndex = -1;
+let preloadSrc = '';
+let preloadSwapTimer = null;
+let lastPreloadCheck = 0;
+let preloadRetryAt = 0;
+
 let videoDurations = JSON.parse(localStorage.getItem('tv_durations') || '{}');
 let savedPause = JSON.parse(localStorage.getItem('tv_saved_pause') || 'null');
 
@@ -110,6 +118,129 @@ if (video) video.volume = parseFloat(savedVolume);
 if (staticVideo) staticVideo.volume = 0;
 
 function formatChannelNumber(num) { return num.toString().padStart(2, '0'); }
+
+// Сколько секунд видео уже готово играть вперёд от текущей позиции
+function getBufferedAhead(v) {
+    if (!v || !v.buffered || v.buffered.length === 0) return 0;
+    const t = v.currentTime;
+    for (let i = 0; i < v.buffered.length; i++) {
+        if (v.buffered.start(i) <= t && t <= v.buffered.end(i)) {
+            return v.buffered.end(i) - t;
+        }
+    }
+    return 0;
+}
+
+// Остановить/сбросить скрытую предзагрузку
+function cancelPreload() {
+    preloadIndex = -1;
+    preloadSrc = '';
+    if (preloadSwapTimer) { clearTimeout(preloadSwapTimer); preloadSwapTimer = null; }
+    if (!preloadVideo) return;
+    try {
+        preloadVideo.pause();
+        preloadVideo.classList.remove('leaving');
+        preloadVideo.removeAttribute('src');
+        preloadVideo.load();
+    } catch (e) {}
+}
+
+// Тихо качаем следующую серию во второй <video>.
+// Начинаем только когда у текущей есть запас, чтобы не отбирать у неё скорость.
+function preloadNextFile() {
+    if (!video || !preloadVideo) return;
+    if (isPoweringOff || isPoweringOn || currentMode === 'VCR') return;
+    if (video.classList.contains('tv-off')) return;
+    if (preloadVideo.classList.contains('leaving')) return;   // старый кадр ещё растворяется
+    if (!channels[currentChannel]) return;
+
+    // Уже загрузили следующую серию - дальше проверять нечего.
+    if (preloadIndex !== -1 && preloadVideo.readyState >= 3) return;
+    if (Date.now() < preloadRetryAt) return;   // ошибка загрузки - не долбим сервер каждую секунду
+
+    // timeupdate срабатывает часто, а getOrCreatePlaylist читает localStorage.
+    // Проверяем не чаще раза в секунду.
+    const now = Date.now();
+    if (now - lastPreloadCheck < 1000) return;
+    lastPreloadCheck = now;
+
+    const flatPlaylist = getOrCreatePlaylist(channels[currentChannel]);
+    let nextIndex = currentFileIndex + 1;
+    if (nextIndex >= flatPlaylist.length) nextIndex = 0;   // после последней серии снова первая
+
+    const nextSrc = flatPlaylist[nextIndex];
+    if (!nextSrc || nextSrc === video.currentSrc || nextSrc === video.src) return;
+    if (preloadIndex === nextIndex && preloadSrc === nextSrc) return;
+
+    const ahead = getBufferedAhead(video);
+    const remaining = isFinite(video.duration) ? video.duration - video.currentTime : Infinity;
+
+    // Даём текущей серии немного разыграться, но не ждём полного запаса:
+    // иначе на медленном интернете следующая серия не начнёт качаться вообще.
+    // Если текущей совсем не хватает (меньше 5 секунд), не отбираем у неё скорость.
+    if (video.currentTime < 10 && remaining > 120) return;
+    if (ahead < 5 && remaining > 120) return;
+
+    preloadIndex = nextIndex;
+    preloadSrc = nextSrc;
+    preloadVideo.muted = true;
+    preloadVideo.preload = 'auto';
+    preloadVideo.src = nextSrc;
+    preloadVideo.load();
+}
+
+// Переключить кинескоп на уже загруженную серию без чёрного экрана и снега
+function swapToPreloaded(nextIndex) {
+    if (!video || !preloadVideo) return;
+
+    const oldVideo = video;
+    const newVideo = preloadVideo;
+
+    oldVideo.pause();
+    // В playCurrentFile опасити задаётся inline-стилем, а он сильнее класса,
+    // поэтому гасим старый кадр явно, иначе он останется поверх нового.
+    oldVideo.style.opacity = '0';
+    oldVideo.classList.remove('active');
+    oldVideo.classList.add('leaving');
+
+    newVideo.classList.remove('tv-off');
+    newVideo.classList.add('active');
+    oldVideo.id = 'tv-screen-next';
+    newVideo.id = 'tv-screen';
+    newVideo.style.opacity = '1';
+    newVideo.muted = false;
+    newVideo.volume = parseFloat(localStorage.getItem('tv_volume')) || 0.5;
+    try { newVideo.currentTime = 0; } catch (e) {}
+
+    video = newVideo;
+    preloadVideo = oldVideo;
+    currentFileIndex = nextIndex;
+    preloadIndex = -1;
+    preloadSrc = '';
+
+    if (staticVideo) staticVideo.classList.remove('show');
+
+    // Если браузер не дал запустить со звуком - запускаем без звука,
+    // чтобы экран не остался замороженным. Звук вернут кнопки громкости.
+    newVideo.play().catch(() => {
+        newVideo.muted = true;
+        newVideo.play().catch(() => {});
+    });
+
+    // Даём старому кадру раствориться, затем освобождаем его
+    if (preloadSwapTimer) clearTimeout(preloadSwapTimer);
+    preloadSwapTimer = setTimeout(() => {
+        oldVideo.classList.remove('leaving');
+        oldVideo.classList.add('tv-off');
+        try {
+            oldVideo.removeAttribute('src');
+            oldVideo.load();
+        } catch (e) {}
+        preloadSwapTimer = null;
+    }, 300);
+
+    setTimeout(preloadNextFile, 1500);
+}
 
 function showOSD(text) {
     if (!osd || (video && video.classList.contains('tv-off')) || isPoweringOff || isPoweringOn) return;
@@ -152,7 +283,8 @@ function getOrCreatePlaylist(channel) {
 
     if (!schedule) return ['assets/video/no_signal.mp4'];
 
-    const playlistKey = `channel_${channel.id}_playlist_day_${dayToUse}`;
+    // v2: плейлист теперь собирается по порядку, без случайных серий.
+    const playlistKey = `channel_${channel.id}_playlist_day_${dayToUse}_v2`;
     let savedPlaylist = JSON.parse(localStorage.getItem(playlistKey));
     
     if (savedPlaylist && savedPlaylist.length > 0) return savedPlaylist;
@@ -164,18 +296,17 @@ function getOrCreatePlaylist(channel) {
             const group = MEDIA_DB.groups[item.key];
             if (group && group.length > 0) {
                 const progressKey = `progress_${item.key}`;
-                let startIdx = parseInt(localStorage.getItem(progressKey) || '0');
+                let startIdx = parseInt(localStorage.getItem(progressKey) || '0') || 0;
+                if (startIdx < 0) startIdx = 0;
                 const count = item.count || 1;
                 
+                // Серии идут по порядку и после последней снова начинается первая.
+                // Раньше здесь выбиралась случайная серия, из-за чего порядок ломался.
                 for (let i = 0; i < count; i++) {
-                    if (startIdx >= group.length) {
-                        flatPlaylist.push(group[Math.floor(Math.random() * group.length)]);
-                    } else {
-                        flatPlaylist.push(group[startIdx]);
-                        startIdx++;
-                    }
+                    flatPlaylist.push(group[startIdx % group.length]);
+                    startIdx++;
                 }
-                localStorage.setItem(progressKey, startIdx);
+                localStorage.setItem(progressKey, startIdx % group.length);
             }
         } 
         else if (item.type === 'pool') {
@@ -198,6 +329,7 @@ function syncChannelBroadcast() {
     const channel = channels[currentChannel];
     if (!channel) return;
     const flatPlaylist = getOrCreatePlaylist(channel);
+    cancelPreload();
 
     const pageStateKey = 'tv_page_state';
     const pageState = JSON.parse(localStorage.getItem(pageStateKey));
@@ -280,15 +412,12 @@ function playCurrentFile() {
     const channel = channels[currentChannel];
     if (!channel) return;
     const flatPlaylist = getOrCreatePlaylist(channel);
-    
-    if (currentFileIndex >= flatPlaylist.length) {
-        let dayToUse = (debugDay !== null) ? debugDay : new Date().getDay();
-        localStorage.removeItem(`channel_${channel.id}_playlist_day_${dayToUse}`);
-        currentFileIndex = 0;
-        syncChannelBroadcast();
-        return;
-    }
-    
+    cancelPreload();
+
+    // Плейлист идёт по кругу: после последней серии снова первая.
+    // Так следующую серию всегда можно предзагрузить заранее.
+    if (currentFileIndex >= flatPlaylist.length) currentFileIndex = 0;
+
     const src = flatPlaylist[currentFileIndex];
     
     // 1. Мгновенно гасим экран 
@@ -326,32 +455,56 @@ function playCurrentFile() {
 // КОНЕЦ ФУНКЦИИ. (Убрал лишний мусор)
 
 // --- ОБРАБОТЧИКИ ВИДЕО ---
-if (video) {
-    video.addEventListener('ended', () => {
+// Обработчики вешаем на оба кинескопа. Внутри проверяем el === video,
+// чтобы события скрытой предзагрузки не управляли экраном.
+function attachVideoEvents(el) {
+    if (!el) return;
+
+    el.addEventListener('ended', () => {
+        if (el !== video) return;
         if (!isPoweringOff && !isPoweringOn && !video.classList.contains('tv-off')) {
-            currentFileIndex++;
             localStorage.removeItem(`channel_${channels[currentChannel].id}_last_pos`);
-            playCurrentFile();
+
+            const flatPlaylist = getOrCreatePlaylist(channels[currentChannel]);
+            let nextIndex = currentFileIndex + 1;
+            if (nextIndex >= flatPlaylist.length) nextIndex = 0;   // плейлист идёт по кругу
+
+            // Если следующая серия уже загружена - переключаем мгновенно.
+            if (preloadIndex === nextIndex &&
+                preloadSrc === flatPlaylist[nextIndex] &&
+                preloadVideo &&
+                preloadVideo.readyState >= 3) {
+                swapToPreloaded(nextIndex);
+            } else {
+                currentFileIndex = nextIndex;
+                playCurrentFile();
+            }
         }
     });
 
-    video.addEventListener('loadedmetadata', () => {
-        const currentSrc = video.currentSrc;
+    el.addEventListener('loadedmetadata', () => {
+        const currentSrc = el.currentSrc;
         if (currentSrc && !videoDurations[currentSrc]) {
             const relativePath = currentSrc.substring(currentSrc.indexOf('assets/'));
             if (relativePath) {
-                videoDurations[relativePath] = video.duration;
-                localStorage.setItem('tv_durations', JSON.stringify(videoDurations));
+                videoDurations[relativePath] = el.duration;
             } else {
-                videoDurations[currentSrc] = video.duration;
-                localStorage.setItem('tv_durations', JSON.stringify(videoDurations));
+                videoDurations[currentSrc] = el.duration;
             }
+            localStorage.setItem('tv_durations', JSON.stringify(videoDurations));
         }
-        if (staticVideo) staticVideo.classList.remove('show');
+        if (el === video && staticVideo) staticVideo.classList.remove('show');
     });
 
-    video.addEventListener('error', () => {
-        console.warn('Не удалось загрузить:', video.src);
+    el.addEventListener('error', () => {
+        if (el !== video) {
+            // Скрытая предзагрузка не удалась - попробуем позже ещё раз.
+            preloadIndex = -1;
+            preloadSrc = '';
+            preloadRetryAt = Date.now() + 10000;
+            return;
+        }
+        console.warn('Не удалось загрузить:', el.src);
         if (!isPoweringOff && !isPoweringOn) {
             currentFileIndex++;
             const flatPlaylist = getOrCreatePlaylist(channels[currentChannel]);
@@ -362,7 +515,8 @@ if (video) {
         }
     });
 
-    video.addEventListener('waiting', () => {
+    el.addEventListener('waiting', () => {
+        if (el !== video) return;
         if (bufferingTimeout) clearTimeout(bufferingTimeout);
         bufferingTimeout = setTimeout(() => {
             if (staticVideo && !isPoweringOff && !isPoweringOn && !video.classList.contains('tv-off')) {
@@ -371,16 +525,29 @@ if (video) {
         }, 1500);
     });
 
-    video.addEventListener('playing', () => {
+    el.addEventListener('playing', () => {
+        if (el !== video) return;
+        if (currentMode === 'VCR') { el.pause(); return; }   // на входе AV видео не должно играть
+        if (bufferingTimeout) { clearTimeout(bufferingTimeout); bufferingTimeout = null; }
+        if (staticVideo) staticVideo.classList.remove('show');
+        // Текущая серия уже играет - можно начинать качать следующую.
+        setTimeout(preloadNextFile, 1000);
+    });
+
+    el.addEventListener('canplay', () => {
+        if (el !== video) return;
         if (bufferingTimeout) { clearTimeout(bufferingTimeout); bufferingTimeout = null; }
         if (staticVideo) staticVideo.classList.remove('show');
     });
 
-    video.addEventListener('canplay', () => {
-        if (bufferingTimeout) { clearTimeout(bufferingTimeout); bufferingTimeout = null; }
-        if (staticVideo) staticVideo.classList.remove('show');
+    el.addEventListener('timeupdate', () => {
+        if (el !== video) return;
+        preloadNextFile();
     });
 }
+
+attachVideoEvents(video);
+attachVideoEvents(preloadVideo);
 
 // --- ПЕРЕКЛЮЧЕНИЕ КАНАЛОВ ---
 function switchChannel(index) {
@@ -398,6 +565,7 @@ function switchChannel(index) {
         }));
     }
     currentChannel = index;
+    cancelPreload();
     savedPause = null;
     localStorage.removeItem('tv_saved_pause');
     if (audioCtx) playTapeHissBurst();
@@ -449,6 +617,7 @@ if (btnPower && video) {
         } else {
             isPoweringOff = true;
             if (bufferingTimeout) { clearTimeout(bufferingTimeout); bufferingTimeout = null; }   // отложенный шум после выключения не нужен
+            cancelPreload();   // не качаем следующую серию, пока телевизор выключен
             savedPause = { channelId: channels[currentChannel].id, fileIndex: currentFileIndex, videoTime: video.currentTime, time: Date.now() };
             localStorage.setItem('tv_saved_pause', JSON.stringify(savedPause));
             if (vhsDisplay) vhsDisplay.textContent = '';
@@ -489,13 +658,11 @@ function setAvLabel(on) {
     if (avLabel) avLabel.classList.toggle('on', on);
 }
 
-// Если на входе AV вдруг что-то запустило видео - сразу останавливаем
-if (video) video.addEventListener('playing', () => { if (currentMode === 'VCR') video.pause(); });
-
 function enterAvMode() {
     avSwitching = true;
     currentMode = 'VCR';
     if (bufferingTimeout) { clearTimeout(bufferingTimeout); bufferingTimeout = null; }
+    cancelPreload();
     if (audioCtx) playTapeHissBurst();
     if (staticVideo) { staticVideo.dataset.hold = '1'; staticVideo.classList.add('show'); }   // короткая помеха при переключении
     video.pause();
