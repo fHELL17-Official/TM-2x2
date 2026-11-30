@@ -41,7 +41,10 @@ body {
 .static-video {
     position: absolute; top: 13.5%; left: 17%; width: 64%; height: 42.8%;
     object-fit: cover; border-radius: 4% / 6%;
-    z-index: 2; opacity: 0; pointer-events: none;
+    /* Шум лежит поверх логотипа и часов (z-index 4), но под корпусом
+       телевизора (z-index 6). Так кажется, что шумит сам кинескоп,
+       а не эфир. */
+    z-index: 5; opacity: 0; pointer-events: none;
     transition: opacity 0.2s ease;
 }
 .static-video.show { opacity: 1; }
@@ -413,4 +416,3 @@ html, body {
     opacity: 0 !important;
     transition: none !important;
 }
-
