@@ -173,8 +173,9 @@ function preloadNextFile() {
     if (preloadVideo.classList.contains('leaving')) return;   // старый кадр ещё растворяется
     if (!channels[currentChannel]) return;
 
-    // Уже загрузили следующую серию - дальше проверять нечего.
-    if (preloadIndex !== -1 && preloadVideo.readyState >= 3) return;
+    // Уже загружаем нужную следующую серию - проверять нечего.
+    if (preloadIndex !== -1 && preloadVideo.readyState >= 3 &&
+        preloadIndex === currentFileIndex + 1) return;
     if (Date.now() < preloadRetryAt) return;   // ошибка загрузки - не долбим сервер каждую секунду
 
     // timeupdate срабатывает часто, а getOrCreatePlaylist читает localStorage.
@@ -302,8 +303,9 @@ function getOrCreatePlaylist(channel) {
 
     if (!schedule) return ['assets/video/no_signal.mp4'];
 
-    // v2: плейлист теперь собирается по порядку, без случайных серий.
-    const playlistKey = `channel_${channel.id}_playlist_day_${dayToUse}_v2`;
+    // v3: плейлист собирается детерминированно — без random и без progress.
+    // Иначе у разных устройств был разный порядок серий, и эфир рассинхронивался.
+    const playlistKey = `channel_${channel.id}_playlist_day_${dayToUse}_v3`;
     let savedPlaylist = JSON.parse(localStorage.getItem(playlistKey));
     
     if (savedPlaylist && savedPlaylist.length > 0) return savedPlaylist;
@@ -314,27 +316,20 @@ function getOrCreatePlaylist(channel) {
         if (item.type === 'group') {
             const group = MEDIA_DB.groups[item.key];
             if (group && group.length > 0) {
-                const progressKey = `progress_${item.key}`;
-                let startIdx = parseInt(localStorage.getItem(progressKey) || '0') || 0;
-                if (startIdx < 0) startIdx = 0;
                 const count = item.count || 1;
-                
-                // Серии идут по порядку и после последней снова начинается первая.
-                // Раньше здесь выбиралась случайная серия, из-за чего порядок ломался.
+                // Всегда начинаем с первой серии группы и идём по порядку.
                 for (let i = 0; i < count; i++) {
-                    flatPlaylist.push(group[startIdx % group.length]);
-                    startIdx++;
+                    flatPlaylist.push(group[i % group.length]);
                 }
-                localStorage.setItem(progressKey, startIdx % group.length);
             }
         } 
         else if (item.type === 'pool') {
             const pool = MEDIA_DB.pools[item.key];
             if (pool && pool.length > 0) {
                 const count = item.count || 1;
-                const shuffled = shuffleArray([...pool]);
+                // Пул тоже без случайного перемешивания — иначе эфир разъедется.
                 for (let i = 0; i < count; i++) {
-                    flatPlaylist.push(shuffled[i % shuffled.length]);
+                    flatPlaylist.push(pool[i % pool.length]);
                 }
             }
         }
@@ -344,11 +339,63 @@ function getOrCreatePlaylist(channel) {
     return flatPlaylist;
 }
 
+// ==========================================================
+// ОБЩИЙ ЭФИР ПО ЧАСАМ
+// ==========================================================
+// Фиксированная точка отсчёта. От неё считается позиция в плейлисте,
+// поэтому все устройства видят один и тот же момент эфира, а не начинают
+// серию с нуля в момент входа. Если нужно сдвинуть сетку вещания -
+// поменяй эту дату.
+const BROADCAST_EPOCH = Date.UTC(2026, 0, 1, 0, 0, 0);
+
+function getGlobalBroadcastPosition(flatPlaylist) {
+    let total = 0;
+    const durations = [];
+    for (const src of flatPlaylist) {
+        const d = (typeof MEDIA_DURATIONS !== 'undefined' && MEDIA_DURATIONS[src])
+            || videoDurations[src] || 0;
+        durations.push(d);
+        total += d;
+    }
+    if (total <= 0) return null;
+
+    const elapsed = (Date.now() - BROADCAST_EPOCH) / 1000;
+    let pos = ((elapsed % total) + total) % total;
+    for (let i = 0; i < flatPlaylist.length; i++) {
+        if (pos < durations[i]) return { fileIndex: i, videoTime: pos };
+        pos -= durations[i];
+    }
+    return { fileIndex: 0, videoTime: 0 };
+}
+
+function playGlobalBroadcast(flatPlaylist, pos) {
+    cancelPreload();
+    currentFileIndex = pos.fileIndex;
+    video.src = flatPlaylist[currentFileIndex];
+    video.style.opacity = '1';
+    video.muted = false;
+    video.volume = parseFloat(localStorage.getItem('tv_volume')) || 0.5;
+    try { video.currentTime = pos.videoTime; } catch (e) {}
+    video.play().catch(() => {});
+}
+
 function syncChannelBroadcast() {
     const channel = channels[currentChannel];
     if (!channel) return;
     const flatPlaylist = getOrCreatePlaylist(channel);
     cancelPreload();
+
+    // Сначала встаём на общую сетку вещания. Локальные позиции
+    // (pageState/lastPos/savedPause) больше не должны её сбивать.
+    const globalPos = getGlobalBroadcastPosition(flatPlaylist);
+    if (globalPos) {
+        localStorage.removeItem('tv_page_state');
+        localStorage.removeItem(`channel_${channel.id}_last_pos`);
+        savedPause = null;
+        localStorage.removeItem('tv_saved_pause');
+        playGlobalBroadcast(flatPlaylist, globalPos);
+        return;
+    }
 
     const pageStateKey = 'tv_page_state';
     const pageState = JSON.parse(localStorage.getItem(pageStateKey));
@@ -424,6 +471,53 @@ function syncChannelBroadcast() {
         accumulated += dur;
     }
 }
+
+// --- СЛЕЖЕНИЕ ЗА ОБЩИМ ЭФИРОМ ---
+// Раз в несколько секунд сверяем реальную позицию видео с общей сеткой.
+// Если устройство отстало/убежало (буферизация, свёрнутая вкладка, смена
+// серии) — подтягиваем его к тому же моменту, что и у всех зрителей.
+let lastDriftFix = 0;
+function maintainBroadcastSync() {
+    if (!video || !preloadVideo) return;
+    if (isPoweringOff || isPoweringOn || currentMode === 'VCR') return;
+    if (video.classList.contains('tv-off') || video.paused) return;
+    if (video.readyState < 2 || video.seeking) return;
+
+    const channel = channels[currentChannel];
+    if (!channel) return;
+    const flatPlaylist = getOrCreatePlaylist(channel);
+    const pos = getGlobalBroadcastPosition(flatPlaylist);
+    if (!pos) return;
+
+    // Эфир уже перешёл на другую серию, а мы всё ещё на старой.
+    if (pos.fileIndex !== currentFileIndex) {
+        // Мы уже на следующей серии, а сетка формально ещё на предыдущей -
+        // это нормальный переход в пределах пары секунд, не откатываем назад.
+        if (currentFileIndex === (pos.fileIndex + 1) % flatPlaylist.length && video.currentTime < 5) return;
+
+        const canSwap = pos.videoTime < 20 &&
+            preloadIndex === pos.fileIndex &&
+            preloadSrc === flatPlaylist[pos.fileIndex] &&
+            preloadVideo.readyState >= 3;
+        if (canSwap) {
+            swapToPreloaded(pos.fileIndex);
+            try { video.currentTime = pos.videoTime; } catch (e) {}
+        } else {
+            playGlobalBroadcast(flatPlaylist, pos);
+        }
+        return;
+    }
+
+    // Мы на нужной серии, но позиция разъехалась с сеткой.
+    const drift = video.currentTime - pos.videoTime;
+    if (Math.abs(drift) > 6 && Date.now() - lastDriftFix > 20000) {
+        lastDriftFix = Date.now();
+        try { video.currentTime = pos.videoTime; } catch (e) {}
+        // Небольшой запас на буферизацию после перемотки.
+        if (drift < 0) preloadNextFile();
+    }
+}
+setInterval(maintainBroadcastSync, 5000);
 
 // --- ВОСПРОИЗВЕДЕНИЕ С ПЛАВНЫМ ПЕРЕХОДОМ (FADE IN/OUT) ---
 function playCurrentFile() {
