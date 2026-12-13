@@ -16,7 +16,7 @@ body {
 
 /* СЛОИ */
 .tv-screen {
-    position: absolute; top: 13.5%; left: 17%; width: 64%; height: 42.8%;
+    position: absolute; top: 11.9%; left: 17%; width: 64%; height: 44.8%;
     object-fit: cover; border-radius: 4% / 6%;
     z-index: 1; background-color: #000;
     transition: opacity 0.3s ease;
@@ -39,7 +39,7 @@ body {
 
 /* Видео-шум (Локальный) */
 .static-video {
-    position: absolute; top: 13.5%; left: 17%; width: 64%; height: 42.8%;
+    position: absolute; top: 11.9%; left: 17%; width: 64%; height: 44.8%;
     object-fit: cover; border-radius: 4% / 6%;
     /* Шум лежит поверх логотипа и часов (z-index 4), но под корпусом
        телевизора (z-index 6). Так кажется, что шумит сам кинескоп,
@@ -50,7 +50,7 @@ body {
 .static-video.show { opacity: 1; }
 
 .crt-overlay {
-    position: absolute; top: 13.5%; left: 17%; width: 64%; height: 42.8%;
+    position: absolute; top: 11.9%; left: 17%; width: 64%; height: 44.8%;
     border-radius: 4% / 6%; z-index: 3; pointer-events: none;
     background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
     background-size: 100% 4px; opacity: 0.8;
@@ -99,7 +99,7 @@ body {
 /* --- ЭКРАННЫЕ ЧАСЫ --- */
 .tv-time {
     position: absolute;
-    top: 15%; 
+    top: 13.4%; 
     left: 50%; 
     transform: translateX(-50%);
     z-index: 4; 
@@ -128,7 +128,7 @@ body {
 }
 
 .crt-dot {
-    position: absolute; top: 13.5%; left: 17%; width: 64%; height: 42.8%;
+    position: absolute; top: 11.9%; left: 17%; width: 64%; height: 44.8%;
     display: flex; justify-content: center; align-items: center;
     z-index: 5; pointer-events: none;
 }
@@ -152,7 +152,7 @@ body {
 .vhs-text { position: relative; color: #00f3ff; letter-spacing: 2px; text-shadow: 0 0 2px #00f3ff, 0 0 6px rgba(0, 243, 255, 0.8); }
 
 .tv-osd {
-    position: absolute; top: 15%; left: 23%; z-index: 8;
+    position: absolute; top: 13.4%; left: 23%; z-index: 8;
     color: #00ff00; font-size: clamp(1rem, 2.5vw, 1.5rem); font-weight: bold;
     text-shadow: 0 0 5px #00ff00; opacity: 0;
     transition: opacity 0.2s ease; pointer-events: none;
@@ -221,7 +221,7 @@ body {
 /* --- ЧАСЫ НА ЭКРАНЕ --- */
 .tv-time {
     position: absolute;
-    top: 15%;
+    top: 13.4%;
     left: 50%;
     transform: translateX(-50%);
     z-index: 4;
@@ -350,7 +350,7 @@ html, body {
 
 /* Белая линия: схлопывание не зависит от цвета картинки (на чёрном экране она тоже видна) */
 .crt-line {
-    position: absolute; top: 13.5%; left: 17%; width: 64%; height: 42.8%;
+    position: absolute; top: 11.9%; left: 17%; width: 64%; height: 44.8%;
     z-index: 3; pointer-events: none;
     background: #ffffff;
     opacity: 0;
@@ -387,7 +387,7 @@ html, body {
 /* ВХОД AV (кнопка TV/VIDEO): синий экран + надпись AV        */
 /* ========================================================= */
 .av-screen {
-    position: absolute; top: 13.5%; left: 17%; width: 64%; height: 42.8%;
+    position: absolute; top: 11.9%; left: 17%; width: 64%; height: 44.8%;
     border-radius: 4% / 6%;
     z-index: 2; pointer-events: none;
     background: radial-gradient(ellipse at center, #1a38ea 0%, #0f26d6 60%, #0a1cac 100%);
@@ -403,7 +403,7 @@ html, body {
 
 /* Надпись AV: зелёная, как и остальное экранное меню, горит всё время */
 .av-label {
-    position: absolute; top: 15%; right: 23.5%;
+    position: absolute; top: 13.4%; right: 23.5%;
     color: #00ff00; font-size: clamp(1rem, 2.5vw, 1.5rem); font-weight: bold;
     text-shadow: 0 0 5px #00ff00;
     opacity: 0; pointer-events: none;
