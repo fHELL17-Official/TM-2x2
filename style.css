@@ -448,7 +448,8 @@ body.maintenance-on .tv-set { visibility: hidden; }
     position: absolute;
     display: block; margin: 0; padding: 0;
     background: transparent; border: 0; cursor: pointer;
-    border-radius: 50%;
+    border-radius: 50%; outline: none;
+    appearance: none; -webkit-appearance: none;
     -webkit-tap-highlight-color: transparent;
 }
 .maintenance-hit:active { background: rgba(0, 243, 255, 0.12); }
