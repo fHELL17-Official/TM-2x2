@@ -305,7 +305,7 @@ function getOrCreatePlaylist(channel) {
 
     // v3: плейлист собирается детерминированно — без random и без progress.
     // Иначе у разных устройств был разный порядок серий, и эфир рассинхронивался.
-    const playlistKey = `channel_${channel.id}_playlist_day_${dayToUse}_v3`;
+    const playlistKey = `channel_${channel.id}_playlist_day_${dayToUse}_v4`;
     let savedPlaylist = JSON.parse(localStorage.getItem(playlistKey));
     
     if (savedPlaylist && savedPlaylist.length > 0) return savedPlaylist;
