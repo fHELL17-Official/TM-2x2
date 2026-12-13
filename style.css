@@ -416,3 +416,36 @@ html, body {
     opacity: 0 !important;
     transition: none !important;
 }
+
+/* ============================================================
+   РЕЖИМ ТЕХОБСЛУЖИВАНИЯ (mode.json -> maintenance)
+   ============================================================ */
+body.maintenance-on .tv-set { visibility: hidden; }
+
+.maintenance-overlay {
+    position: fixed; inset: 0; z-index: 9999;
+    display: none; align-items: center; justify-content: center;
+    background: #000; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.maintenance-overlay.show { display: flex; }
+
+.maintenance-frame {
+    width: auto; height: auto;
+    max-width: min(95vw, 1000px);
+    max-height: 98dvh;
+    display: block; pointer-events: none; user-select: none;
+    -webkit-user-drag: none;
+}
+
+.maintenance-hint {
+    position: absolute; left: 50%; bottom: 4%;
+    transform: translateX(-50%);
+    color: #00f3ff;
+    font-family: 'Share Tech Mono', 'Courier New', monospace;
+    font-size: clamp(12px, 2vw, 20px); text-align: center;
+    letter-spacing: 1px; white-space: nowrap;
+    text-shadow: 0 0 8px rgba(0, 243, 255, 0.7);
+    opacity: 0; transition: opacity 0.3s;
+}
+.maintenance-overlay.ready .maintenance-hint { opacity: 0.9; }
