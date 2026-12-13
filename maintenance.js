@@ -12,7 +12,7 @@
     'use strict';
 
     const DEFAULTS = {
-        maintenance: true,
+        maintenance: false,
         image: 'assets/img/maintenance.png',
         autoReload: true,
         checkSeconds: 60
